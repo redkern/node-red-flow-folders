@@ -54,9 +54,8 @@
         });
         node.layout = next;
         node.changed = true;
-        RED.events.emit("flows:change", node);
+        RED.events.emit("nodes:change", node);
         RED.nodes.dirty(true);
-        render();
         return true;
     }
 
@@ -557,10 +556,9 @@
         });
         node.layout = next;
         node.changed = true;
-        RED.events.emit("flows:change", node);
+        RED.events.emit("nodes:change", node);
         RED.history.push({ t: "multi", events: events, dirty: dirty });
         RED.nodes.dirty(true);
-        render();
         RED.notify(t("migration.done", { count: migrations.length }), "success");
     }
 
@@ -912,6 +910,9 @@
             RED.actions.add(ACTION_CLEAR_FOCUS, clearFocus, { label: t("action.clearFocus") });
             ["flows:loaded", "flows:change", "workspace:change", "workspace:add", "workspace:remove", "registry:plugin-added"].forEach(function (event) {
                 RED.events.on(event, reconcile);
+            });
+            RED.events.on("nodes:change", function (node) {
+                if (node && node.type === TYPE) render();
             });
             reconcile();
         }

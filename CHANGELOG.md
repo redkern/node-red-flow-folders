@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0
+
+- Stabilize folder navigation, hierarchy, tab metadata, and grouped-flows migration for Node-RED 4.1 and 5.
+- Fix layout change notifications and keep the sidebar synchronized after undo/redo.
+- Verify folder focus, folder creation, and grouped-flows migration undo/redo in isolated Node-RED 4.1.15 and 5.0.10 acceptance.
+
 ## 1.0.0-rc.2
 
 - Prevent recursive focus updates when Node-RED emits workspace changes during tab visibility updates.
