@@ -18,3 +18,13 @@ package exists, configure npm Trusted Publishing for this repository and workflo
 and revoke the token. Stable releases publish only through OIDC.
 
 Node-RED palettes are published from public repositories; do not publish from a workstation.
+
+## RC to stable gate
+
+Stable `1.0.0` is blocked until [`docs/rc-verification.md`](docs/rc-verification.md) is marked complete with
+four-production-instance evidence. Create the stable tag only on the verified commit:
+
+```sh
+git tag -a v1.0.0 -m "v1.0.0"
+git push origin v1.0.0
+```
