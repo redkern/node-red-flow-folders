@@ -10,5 +10,11 @@ Before promoting a release:
 ## Publication
 
 Stable releases use a matching `vX.Y.Z` tag. The GitHub Actions release workflow validates the tag and package
-version, runs the test gates, audits production dependencies, and publishes with npm provenance through trusted
-publishing. Node-RED palettes are published from public repositories; do not publish from a workstation.
+version, runs the test gates, audits production dependencies, and publishes with npm provenance.
+
+The initial prerelease (`1.0.0-alpha.1`) uses the `NPM_BOOTSTRAP_TOKEN` secret in the protected `npm` environment
+and publishes under the `next` dist-tag. npm also creates `latest` on the first package publication. After the
+package exists, configure npm Trusted Publishing for this repository and workflow, remove the bootstrap secret,
+and revoke the token. Stable releases publish only through OIDC.
+
+Node-RED palettes are published from public repositories; do not publish from a workstation.

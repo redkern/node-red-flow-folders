@@ -8,7 +8,7 @@ const manifest = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'ut
 const tag = process.env.GITHUB_REF_NAME;
 const blockers = [];
 
-if (!/^\d+\.\d+\.\d+$/.test(manifest.version)) blockers.push(`package version ${manifest.version} is prerelease or invalid`);
+if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(manifest.version)) blockers.push(`package version ${manifest.version} is invalid`);
 if (tag && tag !== `v${manifest.version}`) blockers.push(`release tag ${tag} does not match v${manifest.version}`);
 if (manifest.publishConfig?.access !== 'public') blockers.push('publishConfig.access must be public');
 if (manifest.dependencies || manifest.optionalDependencies || manifest.peerDependencies) {

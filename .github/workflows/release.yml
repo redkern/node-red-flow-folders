@@ -32,4 +32,11 @@ jobs:
       - run: npm run verify:requirements
       - run: npm run check:pack
       - run: npm audit --omit=dev
-      - run: npm publish --access public --provenance
+      - name: Publish prerelease with bootstrap token
+        if: contains(github.ref_name, '-')
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_BOOTSTRAP_TOKEN }}
+        run: npm publish --access public --provenance --tag next
+      - name: Publish stable release with OIDC
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: env -u NODE_AUTH_TOKEN npm publish --access public --provenance --tag latest
