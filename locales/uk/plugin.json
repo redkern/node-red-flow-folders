@@ -24,7 +24,18 @@
     "add": "Додати папку",
     "pathPlaceholder": "Шлях, наприклад CRM/Rider",
     "pathInvalid": "Вкажіть коректний шлях: до __maxDepth__ рівнів, сегменти завдовжки 1–40 символів.",
-    "count": "tabs: __count__"
+    "count": "tabs: __count__",
+    "rename": "Перейменувати",
+    "renamePrompt": "Новий шлях папки",
+    "delete": "Видалити",
+    "color": "Колір",
+    "colorPrompt": "Колір папки (#RRGGBB, порожньо щоб прибрати)",
+    "colorInvalid": "Колір папки має бути 6-значним hex-кольором.",
+    "deleteConfirm": "Видалити папку «__path__»? Її tabs перейдуть у батьківську папку.",
+    "exists": "Папка з таким шляхом уже існує.",
+    "focus": "Фокус",
+    "focused": "Фокус папки: __path__",
+    "clearFocus": "Зняти фокус"
   },
   "tag": {
     "catalog": "Каталог тегів",
@@ -76,6 +87,16 @@
     "invalidRunbook": "Runbook має бути коректним HTTPS-посиланням."
   },
   "action": {
-    "assign": "Призначити tab до папки"
+    "assign": "Призначити tab до папки",
+    "switch": "Перейти до tab-а папки",
+    "next": "Наступний tab у фокусі папки",
+    "prev": "Попередній tab у фокусі папки",
+    "clearFocus": "Зняти фокус папки",
+    "switchPrompt": "Введіть номер або назву tab-а:"
+  },
+  "migration": {
+    "import": "Імпортувати з grouped-flows",
+    "none": "Метадані grouped-flows у tabs не знайдено.",
+    "done": "Імпортовано tabs: __count__."
   }
 }

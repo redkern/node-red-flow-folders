@@ -24,7 +24,18 @@
     "add": "Add folder",
     "pathPlaceholder": "Folder path, e.g. CRM/Rider",
     "pathInvalid": "Enter a valid path with at most __maxDepth__ levels and segments of 1-40 characters.",
-    "count": "__count__ tabs"
+    "count": "__count__ tabs",
+    "rename": "Rename",
+    "renamePrompt": "New folder path",
+    "delete": "Delete",
+    "color": "Color",
+    "colorPrompt": "Folder color (#RRGGBB, empty to clear)",
+    "colorInvalid": "Folder color must be a 6-digit hex color.",
+    "deleteConfirm": "Delete folder \"__path__\"? Its tabs will move to the parent folder.",
+    "exists": "A folder with that path already exists.",
+    "focus": "Focus",
+    "focused": "Focused folder: __path__",
+    "clearFocus": "Clear focus"
   },
   "tag": {
     "catalog": "Tag catalog",
@@ -76,6 +87,16 @@
     "invalidRunbook": "Runbook must be a valid HTTPS URL."
   },
   "action": {
-    "assign": "Assign tab to folder"
+    "assign": "Assign tab to folder",
+    "switch": "Switch to a flow folder tab",
+    "next": "Next tab in folder focus",
+    "prev": "Previous tab in folder focus",
+    "clearFocus": "Clear folder focus",
+    "switchPrompt": "Enter a tab number or name:"
+  },
+  "migration": {
+    "import": "Import from grouped-flows",
+    "none": "No grouped-flows tab metadata was found.",
+    "done": "Migrated __count__ tabs."
   }
 }

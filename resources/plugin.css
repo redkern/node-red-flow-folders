@@ -78,6 +78,24 @@
   font-weight: 600;
 }
 
+.redkern-folders-folder-controls,
+.redkern-folders-focus {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+}
+
+.redkern-folders-focus {
+  display: flex;
+  margin: 6px 0;
+  justify-content: space-between;
+}
+
+.redkern-folders-tab[draggable="true"] {
+  cursor: grab;
+}
+
 .redkern-folders-folder-content {
   border-left: 1px solid var(--red-ui-secondary-border, #ddd);
   margin-left: 6px;

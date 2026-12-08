@@ -8,8 +8,14 @@
     const TYPE = "redkern-flow-folders-layout";
     const NS = "@redkern/node-red-flow-folders/" + PLUGIN;
     const ACTION_ASSIGN = "redkern-flow-folders:assign";
+    const ACTION_SWITCH = "redkern-flow-folders:switch";
+    const ACTION_NEXT = "redkern-flow-folders:next";
+    const ACTION_PREV = "redkern-flow-folders:prev";
+    const ACTION_CLEAR_FOCUS = "redkern-flow-folders:clear-focus";
     const model = window.RedkernFlowFoldersLayout;
     const filters = { search: "", tag: "", owner: "" };
+    let focusedPath = "";
+    let focusHidden = null;
 
     function t(key, vars) { return RED._(NS + ":" + key, vars); }
 
@@ -213,6 +219,173 @@
         }
     }
 
+    function renameFolder(folder) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return;
+        const newPath = window.prompt(t("folder.renamePrompt"), folder.path);
+        if (!newPath || newPath.trim() === folder.path) return;
+        try {
+            commitLayout(node, model.renameFolder(node.layout, folder.path, newPath.trim()));
+        } catch (error) {
+            RED.notify(error.code === "FOLDER_EXISTS"
+                ? t("folder.exists")
+                : t("folder.pathInvalid", { maxDepth: node.layout.maxDepth }), "warning");
+        }
+    }
+
+    function deleteFolder(folder) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return;
+        if (!window.confirm(t("folder.deleteConfirm", { path: folder.path }))) return;
+        try {
+            commitLayout(node, model.deleteFolder(node.layout, folder.path));
+        } catch (error) {
+            RED.notify(error.message, "warning");
+        }
+    }
+
+    function setFolderColor(folder) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return;
+        const current = folder.metadata && folder.metadata.color ? folder.metadata.color : "";
+        const answer = window.prompt(t("folder.colorPrompt"), current);
+        if (answer === null) return;
+        try {
+            const metadata = model.clone(folder.metadata || {});
+            if (!String(answer || "").trim()) delete metadata.color;
+            else metadata.color = String(answer).trim();
+            commitLayout(node, model.setFolderMetadata(node.layout, folder.path, metadata));
+        } catch (error) {
+            RED.notify(t("folder.colorInvalid"), "warning");
+        }
+    }
+
+    function setFocus(folderPath) {
+        if (!folderPath) {
+            clearFocus();
+            return;
+        }
+        if (!focusHidden) focusHidden = new Map();
+        const node = currentLayoutNode();
+        const visible = new Set();
+        if (node && node.layout) {
+            const tree = model.buildTree(node.layout, workspaces());
+            const addTabs = function (folder) {
+                folder.tabs.forEach(function (tab) { visible.add(tab.id); });
+                folder.folders.forEach(addTabs);
+            };
+            tree.folders.forEach(function (folder) {
+                if (folder.path === folderPath || folder.path.startsWith(folderPath + "/")) addTabs(folder);
+            });
+        }
+        workspaces().forEach(function (workspace) {
+            if (!focusHidden.has(workspace.id)) {
+                let hidden = false;
+                try { hidden = Boolean(workspace.hidden); } catch {}
+                focusHidden.set(workspace.id, hidden);
+            }
+            if (!visible.has(workspace.id)) {
+                try { RED.workspaces.hide(workspace.id); } catch {}
+            } else {
+                try { RED.workspaces.show(workspace.id, false); } catch {}
+            }
+        });
+        focusedPath = folderPath;
+        render();
+    }
+
+    function clearFocus() {
+        if (focusHidden) {
+            focusHidden.forEach(function (wasHidden, tabId) {
+                try {
+                    if (wasHidden) RED.workspaces.hide(tabId);
+                    else RED.workspaces.show(tabId, false);
+                } catch {}
+            });
+        }
+        focusHidden = null;
+        focusedPath = "";
+        render();
+    }
+
+    function tabsInFocus() {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return workspaces();
+        const tree = model.buildTree(node.layout, workspaces());
+        const tabs = [];
+        if (!focusedPath) {
+            tree.folders.forEach(function (folder) {
+                (function collect(current) {
+                    current.tabs.forEach(function (tab) { tabs.push(tab); });
+                    current.folders.forEach(collect);
+                })(folder);
+            });
+            tree.unassigned.forEach(function (tab) { tabs.push(tab); });
+            return tabs;
+        }
+        tree.folders.forEach(function (folder) {
+            if (folder.path !== focusedPath && !folder.path.startsWith(focusedPath + "/")) return;
+            (function collect(current) {
+                current.tabs.forEach(function (tab) { tabs.push(tab); });
+                current.folders.forEach(collect);
+            })(folder);
+        });
+        return tabs;
+    }
+
+    function switchNext(previous) {
+        const tabs = tabsInFocus();
+        if (!tabs.length) return;
+        let current = 0;
+        if (RED.workspaces && typeof RED.workspaces.active === "function") {
+            const activeId = RED.workspaces.active();
+            tabs.forEach(function (tab, index) {
+                if (activeId === tab.id) current = index;
+            });
+        }
+        const next = (current + (previous ? -1 : 1) + tabs.length) % tabs.length;
+        RED.workspaces.show(tabs[next].id, true);
+    }
+
+    function switchTabQuickPick() {
+        const tabs = tabsInFocus();
+        if (!tabs.length) return;
+        const labels = tabs.map(function (tab, index) { return (index + 1) + ". " + tab.label; });
+        const answer = window.prompt(t("action.switchPrompt") + "\n" + labels.join("\n"));
+        if (!answer) return;
+        const number = Number(answer);
+        if (Number.isInteger(number) && number >= 1 && number <= tabs.length) {
+            RED.workspaces.show(tabs[number - 1].id, true);
+        } else {
+            const match = tabs.find(function (tab) {
+                return tab.label.toLocaleLowerCase().includes(answer.toLocaleLowerCase());
+            });
+            if (match) RED.workspaces.show(match.id, true);
+        }
+    }
+
+    function migrateGroupedFlows() {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return;
+        let next = model.clone(node.layout);
+        let count = 0;
+        workspaces().forEach(function (workspace) {
+            if (typeof workspace.group !== "string" || !workspace.group) return;
+            next = model.createFolder(next, workspace.group);
+            next = model.assignTab(next, String(workspace.id), workspace.group);
+            delete workspace.group;
+            workspace.changed = true;
+            count++;
+        });
+        if (!count) {
+            RED.notify(t("migration.none"), "warning");
+            return;
+        }
+        commitLayout(node, next);
+        RED.nodes.dirty(true);
+        RED.notify(t("migration.done", { count: count }), "success");
+    }
+
     function folderPaths(layout) {
         return Object.keys(layout.folders.items).sort(function (a, b) {
             return a.localeCompare(b);
@@ -221,6 +394,13 @@
 
     function renderTab(tab, folderPath, layout, parent) {
         const row = $("<li class='redkern-folders-row redkern-folders-tab'>").appendTo(parent);
+        row.attr("draggable", true);
+        row.on("dragstart", function (event) {
+            if (event.originalEvent && event.originalEvent.dataTransfer) {
+                event.originalEvent.dataTransfer.setData("text/redkern-tab", tab.id);
+                event.originalEvent.dataTransfer.effectAllowed = "move";
+            }
+        });
         const marker = tab.disabled ? " · " + t("tab.disabled") : tab.locked ? " · " + t("tab.locked") : "";
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
             .text(tab.label + marker)
@@ -293,6 +473,37 @@
         $("<span class='redkern-folders-meta'>")
             .text(" · " + t("folder.count", { count: countTabs(folder) }))
             .appendTo(label);
+        const controls = $("<span class='redkern-folders-folder-controls'>").appendTo(label);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("folder.focus"))
+            .on("click", function () { setFocus(folder.path); })
+            .appendTo(controls);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("folder.rename"))
+            .on("click", function () { renameFolder(folder); })
+            .appendTo(controls);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("folder.color"))
+            .on("click", function () { setFolderColor(folder); })
+            .appendTo(controls);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("folder.delete"))
+            .on("click", function () { deleteFolder(folder); })
+            .appendTo(controls);
+        item.attr("droppable", true);
+        item.on("dragover", function (event) {
+            if (event.originalEvent) {
+                event.preventDefault();
+                event.originalEvent.dataTransfer.dropEffect = "move";
+            }
+        });
+        item.on("drop", function (event) {
+            if (!event.originalEvent) return;
+            event.preventDefault();
+            event.stopPropagation();
+            const tabId = event.originalEvent.dataTransfer.getData("text/redkern-tab");
+            if (tabId) assign(tabId, folder.path);
+        });
         const content = $("<div class='redkern-folders-folder-content'>").appendTo(item);
         const tabs = $("<ul class='redkern-folders-list'>").appendTo(content);
         folder.tabs.forEach(function (tab) { renderTab(tab, folder.path, layout, tabs); });
@@ -340,6 +551,19 @@
             $("<div class='redkern-folders-folder-label'>").text(t("folder.unassigned")).appendTo(unassigned);
             const list = $("<ul class='redkern-folders-list'>").appendTo(unassigned);
             tree.unassigned.forEach(function (tab) { renderTab(tab, "", layout, list); });
+            unassigned.on("dragover", function (event) {
+                if (event.originalEvent) {
+                    event.preventDefault();
+                    event.originalEvent.dataTransfer.dropEffect = "move";
+                }
+            });
+            unassigned.on("drop", function (event) {
+                if (!event.originalEvent) return;
+                event.preventDefault();
+                event.stopPropagation();
+                const tabId = event.originalEvent.dataTransfer.getData("text/redkern-tab");
+                if (tabId) assign(tabId, "");
+            });
         }
         if (tree.active && !tree.folders.length && !tree.unassigned.length) {
             $("<p class='redkern-folders-meta'>").text(t("filter.empty")).appendTo(parent);
@@ -407,6 +631,20 @@
             if (event.key === "Enter") createFolder(input);
         });
 
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("migration.import"))
+            .on("click", migrateGroupedFlows)
+            .appendTo(panel);
+
+        if (focusedPath) {
+            const focusBar = $("<div class='redkern-folders-focus'>").appendTo(panel);
+            $("<span>").text(t("folder.focused", { path: focusedPath })).appendTo(focusBar);
+            $("<button type='button' class='red-ui-button red-ui-button-small'>")
+                .text(t("folder.clearFocus"))
+                .on("click", clearFocus)
+                .appendTo(focusBar);
+        }
+
         const filterBar = $("<div class='redkern-folders-filters'>").appendTo(panel);
         const search = $("<input type='search' class='red-ui-input'>")
             .attr("placeholder", t("filter.search"))
@@ -470,6 +708,10 @@
             RED.actions.add(ACTION_ASSIGN, function (tabId, folderPath) {
                 assign(String(tabId), folderPath || "");
             }, { label: t("action.assign") });
+            RED.actions.add(ACTION_SWITCH, switchTabQuickPick, { label: t("action.switch") });
+            RED.actions.add(ACTION_NEXT, function () { switchNext(false); }, { label: t("action.next") });
+            RED.actions.add(ACTION_PREV, function () { switchNext(true); }, { label: t("action.prev") });
+            RED.actions.add(ACTION_CLEAR_FOCUS, clearFocus, { label: t("action.clearFocus") });
             ["flows:loaded", "flows:change", "workspace:change", "workspace:add", "workspace:remove"].forEach(function (event) {
                 RED.events.on(event, reconcile);
             });

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.1
+
+- Add folder rename, delete, color metadata, drag-and-drop assignment, and parent-folder focus.
+- Add quick switch/next/prev/clear-focus actions.
+- Add grouped-flows layout import.
+- Preserve undo/redo and deploy persistence for sidebar layout operations.
+
 ## 1.0.0-alpha.1
 
 - Add the `redkern-flow-folders-layout` config node and public layout model.

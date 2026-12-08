@@ -7,8 +7,11 @@ const {
   buildTree,
   createDefaultLayout,
   createFolder,
+  deleteFolder,
   pruneTabs,
   removeCatalogTag,
+  renameFolder,
+  setFolderMetadata,
   setCatalogTag,
   setTabMetadata,
   validateLayout
@@ -84,4 +87,29 @@ test('tab metadata enforces tag references, owner length, and HTTPS runbooks', (
   assert.throws(() => setTabMetadata(layout, 'tab1', { tags: ['unknown'] }), { code: 'TAB_TAGS_INVALID' });
   assert.throws(() => setTabMetadata(layout, 'tab1', { owner: 'x'.repeat(65) }), { code: 'TAB_OWNER_INVALID' });
   assert.throws(() => setTabMetadata(layout, 'tab1', { runbook: 'http://example.test' }), { code: 'TAB_RUNBOOK_INVALID' });
+});
+
+test('folder rename preserves descendants and tab paths', () => {
+  let layout = createFolder(createDefaultLayout(), 'CRM/Rider');
+  layout = assignTab(layout, 'tab1', 'CRM/Rider');
+  layout = renameFolder(layout, 'CRM', 'Sales');
+  assert.deepEqual(Object.keys(layout.folders.items), ['Sales', 'Sales/Rider']);
+  assert.equal(layout.tabs.tab1.path, 'Sales/Rider');
+  assert.throws(() => renameFolder(layout, 'Sales', 'Sales/Rider'), { code: 'FOLDER_EXISTS' });
+});
+
+test('folder delete moves descendant tabs to the parent folder', () => {
+  let layout = createFolder(createDefaultLayout(), 'CRM/Rider');
+  layout = assignTab(layout, 'tab1', 'CRM/Rider');
+  layout = deleteFolder(layout, 'CRM/Rider');
+  assert.deepEqual(layout.tabs.tab1, { path: 'CRM' });
+  layout = deleteFolder(layout, 'CRM');
+  assert.equal(layout.tabs.tab1, undefined);
+});
+
+test('folder metadata stores validated colors', () => {
+  let layout = createFolder(createDefaultLayout(), 'CRM');
+  layout = setFolderMetadata(layout, 'CRM', { color: '#c0392b', order: 10 });
+  assert.equal(layout.folders.items.CRM.color, '#c0392b');
+  assert.throws(() => setFolderMetadata(layout, 'CRM', { color: 'red' }), { code: 'FOLDER_COLOR_INVALID' });
 });

@@ -30,8 +30,8 @@ npm test
 npm run check:editor
 ```
 
-The palette is in alpha. Tab import/export, folder focus, keyboard navigation, drag-and-drop, and migration
-from grouped-flows are planned for later beta releases.
+The palette is in beta. Tab import/export, keyboard shortcut keybindings, and additional migration tooling remain
+for later releases.
 
 ## Security
 

@@ -164,6 +164,80 @@ function pruneTabs(layout, tabIds) {
   return { layout: next, removed };
 }
 
+function renameFolder(layout, oldPath, newPath) {
+  assertLayout(layout);
+  validateFolderPath(oldPath, layout.maxDepth);
+  validateFolderPath(newPath, layout.maxDepth);
+  if (!Object.hasOwn(layout.folders.items, oldPath)) {
+    throw Object.assign(new Error(`Unknown folder: ${oldPath}`), { code: 'FOLDER_NOT_FOUND' });
+  }
+  if (oldPath !== newPath && Object.hasOwn(layout.folders.items, newPath)) {
+    throw Object.assign(new Error(`Folder already exists: ${newPath}`), { code: 'FOLDER_EXISTS' });
+  }
+
+  const next = clone(layout);
+  const prefix = oldPath + '/';
+  const replacements = {};
+  for (const path of Object.keys(next.folders.items)) {
+    if (path === oldPath || path.startsWith(prefix)) {
+      const suffix = path === oldPath ? '' : path.slice(oldPath.length);
+      replacements[path] = newPath + suffix;
+    }
+  }
+  for (const [old, metadata] of Object.entries(next.folders.items)) {
+    if (Object.hasOwn(replacements, old)) {
+      delete next.folders.items[old];
+      next.folders.items[replacements[old]] = metadata;
+    }
+  }
+  for (const [tabId, metadata] of Object.entries(next.tabs)) {
+    if (typeof metadata.path === 'string' && (metadata.path === oldPath || metadata.path.startsWith(prefix))) {
+      metadata.path = replacements[metadata.path] || newPath;
+    }
+  }
+  return next;
+}
+
+function deleteFolder(layout, folderPath) {
+  assertLayout(layout);
+  validateFolderPath(folderPath, layout.maxDepth);
+  if (!Object.hasOwn(layout.folders.items, folderPath)) {
+    throw Object.assign(new Error(`Unknown folder: ${folderPath}`), { code: 'FOLDER_NOT_FOUND' });
+  }
+  const next = clone(layout);
+  const segments = folderPath.split('/');
+  segments.pop();
+  const parentPath = segments.join('/');
+  const prefix = folderPath + '/';
+  for (const path of Object.keys(next.folders.items)) {
+    if (path === folderPath || path.startsWith(prefix)) delete next.folders.items[path];
+  }
+  for (const [tabId, metadata] of Object.entries(next.tabs)) {
+    if (typeof metadata.path === 'string' && (metadata.path === folderPath || metadata.path.startsWith(prefix))) {
+      const suffix = metadata.path.slice(folderPath.length).replace(/^\//, '');
+      if (parentPath && suffix) metadata.path = parentPath + '/' + suffix;
+      else if (parentPath) metadata.path = parentPath;
+      else delete metadata.path;
+      if (!Object.keys(metadata).length) delete next.tabs[tabId];
+    }
+  }
+  return next;
+}
+
+function setFolderMetadata(layout, folderPath, metadata) {
+  assertLayout(layout);
+  validateFolderPath(folderPath, layout.maxDepth);
+  if (!Object.hasOwn(layout.folders.items, folderPath) || !metadata || typeof metadata !== 'object' || Array.isArray(metadata)) {
+    throw Object.assign(new Error(`Unknown folder or invalid metadata: ${folderPath}`), { code: 'FOLDER_METADATA_INVALID' });
+  }
+  if (metadata.color !== undefined && metadata.color !== '' && !/^#[0-9a-fA-F]{6}$/.test(metadata.color)) {
+    throw Object.assign(new Error('Folder color must be a 6-digit hex color'), { code: 'FOLDER_COLOR_INVALID' });
+  }
+  const next = clone(layout);
+  next.folders.items[folderPath] = metadata;
+  return next;
+}
+
 function buildTree(layout, workspaces) {
   assertLayout(layout);
   const root = { name: '', path: '', folders: new Map(), tabs: [] };
@@ -301,6 +375,9 @@ const api = {
   createDefaultLayout,
   createFolder,
   pruneTabs,
+  renameFolder,
+  deleteFolder,
+  setFolderMetadata,
   removeCatalogTag,
   setCatalogTag,
   setTabMetadata,
