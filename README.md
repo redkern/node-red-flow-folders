@@ -30,8 +30,7 @@ npm test
 npm run check:editor
 ```
 
-The palette is in beta. Tab import/export, keyboard shortcut keybindings, and additional migration tooling remain
-for later releases.
+The palette is in release candidate 1. Tab import/export and keyboard shortcut keybindings remain for later releases.
 
 ## Security
 

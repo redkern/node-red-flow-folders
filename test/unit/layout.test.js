@@ -113,3 +113,18 @@ test('folder metadata stores validated colors', () => {
   assert.equal(layout.folders.items.CRM.color, '#c0392b');
   assert.throws(() => setFolderMetadata(layout, 'CRM', { color: 'red' }), { code: 'FOLDER_COLOR_INVALID' });
 });
+
+test('180-tab tree builds within a practical threshold', () => {
+  let layout = createFolder(createDefaultLayout(), 'Operations/Rider');
+  const workspaces = [];
+  for (let index = 0; index < 180; index += 1) {
+    const id = `tab-${index}`;
+    workspaces.push({ id, label: `Tab ${index}` });
+    if (index % 3 === 0) layout = assignTab(layout, id, 'Operations/Rider');
+  }
+  const started = performance.now();
+  const tree = buildTree(layout, workspaces);
+  const elapsed = performance.now() - started;
+  assert.equal(tree.unassigned.length + tree.folders[0].folders[0].tabs.length, 180);
+  assert.ok(elapsed < 300, `180-tab tree took ${elapsed.toFixed(1)}ms`);
+});

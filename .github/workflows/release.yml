@@ -32,6 +32,8 @@ jobs:
       - run: npm run verify:requirements
       - run: npm run check:pack
       - run: npm audit --omit=dev
+      - run: npm pack
+      - run: npm run smoke:pack
       - name: Publish prerelease with bootstrap token
         if: contains(github.ref_name, '-')
         env:

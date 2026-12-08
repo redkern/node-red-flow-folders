@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-rc.1
+
+- Release-candidate validation for 180-tab workspaces, packed-package installation, and Node-RED 4.1/5 smoke coverage.
+- Promote the beta folder interactions without changing the public layout contract.
+
 ## 1.0.0-beta.1
 
 - Add folder rename, delete, color metadata, drag-and-drop assignment, and parent-folder focus.

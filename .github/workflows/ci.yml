@@ -28,5 +28,7 @@ jobs:
       - run: npm run check:editor
       - run: npm run verify:requirements
       - run: npm run check:pack
+      - run: npm pack
+      - run: npm run smoke:pack
       - run: npm audit --omit=dev
       - run: npm ls --omit=dev
