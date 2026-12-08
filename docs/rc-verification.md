@@ -1,6 +1,6 @@
-# 1.0.0 RC verification
+# 1.0.0 release verification
 
-Status: isolated RC acceptance passed; 1.0.0 publication is approved ahead of production deployment, with production verification pending.
+Status: `1.0.0` published with npm provenance; production verification is pending.
 
 ## Automated evidence
 
@@ -10,6 +10,7 @@ Status: isolated RC acceptance passed; 1.0.0 publication is approved ahead of pr
 - CI covers Node.js 22/24/26 and Node-RED 4.1/5.
 - The RC release workflow published `1.0.0-rc.2` with provenance under the `next` dist-tag.
 - npm Trusted Publishing for `redkern/node-red-flow-folders`, workflow `release.yml`, environment `npm` is configured (operator confirmation, 2026-12-08). Stable releases publish through this OIDC workflow.
+- The `v1.0.0` workflow completed successfully and published `1.0.0` via OIDC; npm now serves it as `latest`. [Workflow run](https://github.com/redkern/node-red-flow-folders/actions/runs/48094788598) · [Sigstore provenance](https://search.sigstore.dev/?logIndex=4299612628).
 
 ## Isolated acceptance evidence
 
@@ -27,7 +28,6 @@ Testing used a local Docker Compose harness bound to `127.0.0.1:18881–18884`, 
 ## Post-release verification
 
 - Complete deployment and operational acceptance in the intended production-like environment.
-- Confirm the stable GitHub Actions OIDC run and npm provenance.
-- Review the published stable package before rollout.
+- Verify the published package in the intended production Node-RED environment and record the results.
 
-Production validation is intentionally scheduled after publication at the release owner's direction. The isolated harness does not replace that production check.
+Production validation is scheduled after publication at the release owner's direction. The isolated harness does not replace that production check.
