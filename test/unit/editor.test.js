@@ -20,7 +20,7 @@ function jqueryStub() {
   };
 }
 
-test('editor plugin registers its sidebar and assign action', () => {
+test('editor plugin registers its sidebar and folder navigation actions', () => {
   const html = fs.readFileSync(require.resolve('../../plugin.html'), 'utf8');
   const script = html.match(/<script type="text\/javascript">([\s\S]*?)<\/script>/)[1];
   let plugin;
@@ -46,6 +46,10 @@ test('editor plugin registers its sidebar and assign action', () => {
   assert.equal(tab.id, 'redkern-flow-folders');
   assert.equal(typeof tab.onchange, 'function');
   assert.equal(typeof actions.get('redkern-flow-folders:assign'), 'function');
+  assert.equal(typeof actions.get('redkern-flow-folders:switch'), 'function');
+  assert.equal(typeof actions.get('redkern-flow-folders:next'), 'function');
+  assert.equal(typeof actions.get('redkern-flow-folders:prev'), 'function');
+  assert.equal(typeof actions.get('redkern-flow-folders:clear-focus'), 'function');
 });
 
 function $(selector) {

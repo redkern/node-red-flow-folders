@@ -84,7 +84,12 @@
     "folderMissing": "Choose a folder that exists.",
     "invalidTags": "Choose up to 10 unique tags from the catalog.",
     "invalidOwner": "Owner must contain at most 64 characters.",
-    "invalidRunbook": "Runbook must be a valid HTTPS URL."
+    "invalidRunbook": "Runbook must be a valid HTTPS URL.",
+    "focusUnsupported": "This Node-RED editor does not expose the workspace visibility API.",
+    "focusFailed": "Could not apply folder focus: __message__",
+    "focusRestoreFailed": "Could not restore the previous tab visibility: __message__",
+    "groupedFlowsConflict": "Folder focus is disabled while grouped-flows is installed. Remove or disable grouped-flows first.",
+    "migrationInvalid": "Grouped-flows migration was not applied: __message__"
   },
   "action": {
     "assign": "Assign tab to folder",
@@ -92,7 +97,7 @@
     "next": "Next tab in folder focus",
     "prev": "Previous tab in folder focus",
     "clearFocus": "Clear folder focus",
-    "switchPrompt": "Enter a tab number or name:"
+    "switchPrompt": "Search by tab name or folder path"
   },
   "migration": {
     "import": "Import from grouped-flows",

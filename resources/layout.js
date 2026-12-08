@@ -214,9 +214,7 @@ function deleteFolder(layout, folderPath) {
   }
   for (const [tabId, metadata] of Object.entries(next.tabs)) {
     if (typeof metadata.path === 'string' && (metadata.path === folderPath || metadata.path.startsWith(prefix))) {
-      const suffix = metadata.path.slice(folderPath.length).replace(/^\//, '');
-      if (parentPath && suffix) metadata.path = parentPath + '/' + suffix;
-      else if (parentPath) metadata.path = parentPath;
+      if (parentPath) metadata.path = parentPath;
       else delete metadata.path;
       if (!Object.keys(metadata).length) delete next.tabs[tabId];
     }

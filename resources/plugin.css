@@ -92,6 +92,50 @@
   justify-content: space-between;
 }
 
+.redkern-folders-quickpick {
+  align-items: flex-start;
+  background: rgb(0 0 0 / 35%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding-top: 12vh;
+  position: fixed;
+  z-index: 10000;
+}
+
+.redkern-folders-quickpick-content {
+  background: var(--red-ui-editor-background, #fff);
+  border: 1px solid var(--red-ui-secondary-border, #ccc);
+  border-radius: 3px;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 25%);
+  display: grid;
+  gap: 8px;
+  max-height: 70vh;
+  max-width: 600px;
+  padding: 12px;
+  width: min(90vw, 600px);
+}
+
+.redkern-folders-quickpick-list {
+  list-style: none;
+  margin: 0;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 0;
+}
+
+.redkern-folders-quickpick-list [role="option"] {
+  cursor: pointer;
+  overflow: hidden;
+  padding: 5px 8px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.redkern-folders-quickpick-list [aria-selected="true"] {
+  background: var(--red-ui-primary-background, #d7ecf7);
+}
+
 .redkern-folders-tab[draggable="true"] {
   cursor: grab;
 }

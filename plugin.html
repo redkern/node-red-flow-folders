@@ -16,6 +16,7 @@
     const filters = { search: "", tag: "", owner: "" };
     let focusedPath = "";
     let focusHidden = null;
+    let applyingFocus = false;
 
     function t(key, vars) { return RED._(NS + ":" + key, vars); }
 
@@ -260,9 +261,24 @@
         }
     }
 
+    function hasGroupedFlows() {
+        return Boolean(RED.plugins && typeof RED.plugins.getPlugin === "function"
+            && RED.plugins.getPlugin("grouped-flows"));
+    }
+
     function setFocus(folderPath) {
         if (!folderPath) {
             clearFocus();
+            return;
+        }
+        if (hasGroupedFlows()) {
+            RED.notify(t("error.groupedFlowsConflict"), "warning");
+            return;
+        }
+        if (typeof RED.workspaces.isHidden !== "function"
+            || typeof RED.workspaces.hide !== "function"
+            || typeof RED.workspaces.show !== "function") {
+            RED.notify(t("error.focusUnsupported"), "error");
             return;
         }
         if (!focusHidden) focusHidden = new Map();
@@ -278,29 +294,87 @@
                 if (folder.path === folderPath || folder.path.startsWith(folderPath + "/")) addTabs(folder);
             });
         }
-        workspaces().forEach(function (workspace) {
-            if (!focusHidden.has(workspace.id)) {
-                let hidden = false;
-                try { hidden = Boolean(workspace.hidden); } catch {}
-                focusHidden.set(workspace.id, hidden);
-            }
-            if (!visible.has(workspace.id)) {
-                try { RED.workspaces.hide(workspace.id); } catch {}
-            } else {
-                try { RED.workspaces.show(workspace.id, false); } catch {}
-            }
-        });
         focusedPath = folderPath;
+        try {
+            applyFocus(visible);
+        } catch (error) {
+            focusError(error);
+            return;
+        }
+        render();
+    }
+
+    function withFocusEventsSuppressed(callback) {
+        applyingFocus = true;
+        try {
+            callback();
+        } finally {
+            applyingFocus = false;
+        }
+    }
+
+    function applyFocus(visible) {
+        if (!focusedPath || !focusHidden) return;
+        const node = currentLayoutNode();
+        if (!node || !node.layout || !Object.hasOwn(node.layout.folders.items, focusedPath)) {
+            clearFocus();
+            return;
+        }
+        if (!visible) {
+            visible = new Set();
+            const tree = model.buildTree(node.layout, workspaces());
+            const addTabs = function (folder) {
+                folder.tabs.forEach(function (tab) { visible.add(tab.id); });
+                folder.folders.forEach(addTabs);
+            };
+            tree.folders.forEach(function (folder) {
+                if (folder.path === focusedPath || folder.path.startsWith(focusedPath + "/")) addTabs(folder);
+            });
+        }
+        const existing = new Set(workspaces().map(function (workspace) { return String(workspace.id); }));
+        focusHidden.forEach(function (_hidden, id) {
+            if (!existing.has(String(id))) focusHidden.delete(id);
+        });
+        withFocusEventsSuppressed(function () {
+            workspaces().forEach(function (workspace) {
+                const id = String(workspace.id);
+                if (!focusHidden.has(id)) focusHidden.set(id, RED.workspaces.isHidden(id));
+                if (!visible.has(id)) RED.workspaces.hide(id);
+                else RED.workspaces.show(id, true, true);
+            });
+        });
+    }
+
+    function focusError(error) {
+        if (focusHidden) {
+            try {
+                withFocusEventsSuppressed(function () {
+                    focusHidden.forEach(function (wasHidden, tabId) {
+                        if (wasHidden) RED.workspaces.hide(tabId);
+                        else RED.workspaces.show(tabId, true, true);
+                    });
+                });
+            } catch (restoreError) {
+                RED.notify(t("error.focusRestoreFailed", { message: restoreError.message }), "error");
+            }
+        }
+        RED.notify(t("error.focusFailed", { message: error.message }), "error");
+        focusHidden = null;
+        focusedPath = "";
         render();
     }
 
     function clearFocus() {
+        if (focusHidden && (typeof RED.workspaces.hide !== "function" || typeof RED.workspaces.show !== "function")) {
+            RED.notify(t("error.focusUnsupported"), "error");
+            return;
+        }
         if (focusHidden) {
-            focusHidden.forEach(function (wasHidden, tabId) {
-                try {
+            withFocusEventsSuppressed(function () {
+                focusHidden.forEach(function (wasHidden, tabId) {
                     if (wasHidden) RED.workspaces.hide(tabId);
-                    else RED.workspaces.show(tabId, false);
-                } catch {}
+                    else RED.workspaces.show(tabId, true, true);
+                });
             });
         }
         focusHidden = null;
@@ -336,54 +410,158 @@
     function switchNext(previous) {
         const tabs = tabsInFocus();
         if (!tabs.length) return;
-        let current = 0;
+        let current = -1;
+        let activeId;
         if (RED.workspaces && typeof RED.workspaces.active === "function") {
-            const activeId = RED.workspaces.active();
+            activeId = RED.workspaces.active();
             tabs.forEach(function (tab, index) {
                 if (activeId === tab.id) current = index;
             });
         }
-        const next = (current + (previous ? -1 : 1) + tabs.length) % tabs.length;
-        RED.workspaces.show(tabs[next].id, true);
+        const next = current === -1
+            ? (previous ? tabs.length - 1 : 0)
+            : (current + (previous ? -1 : 1) + tabs.length) % tabs.length;
+        if (tabs[next].id !== activeId) RED.workspaces.show(tabs[next].id, true);
+    }
+
+    function fuzzyScore(text, query) {
+        const value = text.toLocaleLowerCase();
+        const needle = query.toLocaleLowerCase();
+        let position = -1;
+        let score = 0;
+        for (const character of needle) {
+            const next = value.indexOf(character, position + 1);
+            if (next === -1) return -1;
+            score += next - position - 1;
+            position = next;
+        }
+        return score + (value.indexOf(needle) === 0 ? -10 : 0);
     }
 
     function switchTabQuickPick() {
-        const tabs = tabsInFocus();
+        const node = currentLayoutNode();
+        if (!node || !node.layout) return;
+        const tabs = tabsInFocus().map(function (tab) {
+            const metadata = node.layout.tabs[String(tab.id)] || {};
+            const folderPath = metadata.path || t("folder.unassigned");
+            return { id: tab.id, label: tab.label, path: folderPath };
+        });
         if (!tabs.length) return;
-        const labels = tabs.map(function (tab, index) { return (index + 1) + ". " + tab.label; });
-        const answer = window.prompt(t("action.switchPrompt") + "\n" + labels.join("\n"));
-        if (!answer) return;
-        const number = Number(answer);
-        if (Number.isInteger(number) && number >= 1 && number <= tabs.length) {
-            RED.workspaces.show(tabs[number - 1].id, true);
-        } else {
-            const match = tabs.find(function (tab) {
-                return tab.label.toLocaleLowerCase().includes(answer.toLocaleLowerCase());
-            });
-            if (match) RED.workspaces.show(match.id, true);
+
+        const dialog = $("<div class='redkern-folders-quickpick' role='dialog' aria-modal='true'>").appendTo("body");
+        const content = $("<div class='redkern-folders-quickpick-content'>").appendTo(dialog);
+        $("<strong>").text(t("action.switch")).appendTo(content);
+        const search = $("<input type='search' class='red-ui-input' role='combobox' aria-expanded='true' aria-controls='redkern-folders-quickpick-list'>")
+            .attr("placeholder", t("action.switchPrompt"))
+            .appendTo(content);
+        const list = $("<ul id='redkern-folders-quickpick-list' role='listbox' class='redkern-folders-quickpick-list'>").appendTo(content);
+        let activeIndex = 0;
+        let matches = [];
+
+        function choose(index) {
+            if (!matches[index]) return;
+            const selected = matches[index];
+            dialog.remove();
+            if (!RED.workspaces || typeof RED.workspaces.active !== "function"
+                || RED.workspaces.active() !== selected.id) {
+                RED.workspaces.show(selected.id, true);
+            }
         }
+
+        function update() {
+            const query = String(search.val() || "").trim();
+            matches = tabs.map(function (tab) {
+                const searchable = tab.path + " " + tab.label;
+                return { tab: tab, score: query ? fuzzyScore(searchable, query) : 0 };
+            }).filter(function (item) { return item.score >= 0; })
+                .sort(function (a, b) { return a.score - b.score || a.tab.path.localeCompare(b.tab.path) || a.tab.label.localeCompare(b.tab.label); })
+                .map(function (item) { return item.tab; });
+            activeIndex = Math.min(activeIndex, Math.max(0, matches.length - 1));
+            list.empty();
+            matches.forEach(function (tab, index) {
+                $("<li role='option'>").attr("aria-selected", index === activeIndex ? "true" : "false")
+                    .text(tab.path + " / " + tab.label)
+                    .on("click", function () { choose(index); })
+                    .appendTo(list);
+            });
+            if (!matches.length) $("<li class='redkern-folders-meta'>").text(t("filter.empty")).appendTo(list);
+        }
+        search.on("input", function () { activeIndex = 0; update(); });
+        search.on("keydown", function (event) {
+            if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                dialog.remove();
+            } else if (event.key === "ArrowDown" && matches.length) {
+                event.preventDefault();
+                event.stopPropagation();
+                activeIndex = (activeIndex + 1) % matches.length;
+                update();
+            } else if (event.key === "ArrowUp" && matches.length) {
+                event.preventDefault();
+                event.stopPropagation();
+                activeIndex = (activeIndex - 1 + matches.length) % matches.length;
+                update();
+            } else if (event.key === "Enter") {
+                event.preventDefault();
+                event.stopPropagation();
+                choose(activeIndex);
+            }
+        });
+        update();
+        search.trigger("focus");
     }
 
     function migrateGroupedFlows() {
         const node = currentLayoutNode();
         if (!node || !node.layout) return;
         let next = model.clone(node.layout);
-        let count = 0;
-        workspaces().forEach(function (workspace) {
-            if (typeof workspace.group !== "string" || !workspace.group) return;
-            next = model.createFolder(next, workspace.group);
-            next = model.assignTab(next, String(workspace.id), workspace.group);
-            delete workspace.group;
-            workspace.changed = true;
-            count++;
+        const migrations = workspaces().filter(function (workspace) {
+            return typeof workspace.group === "string" && workspace.group;
         });
-        if (!count) {
+        if (!migrations.length) {
             RED.notify(t("migration.none"), "warning");
             return;
         }
-        commitLayout(node, next);
+        try {
+            migrations.forEach(function (workspace) {
+                next = model.createFolder(next, workspace.group);
+                next = model.assignTab(next, String(workspace.id), workspace.group);
+            });
+        } catch (error) {
+            RED.notify(t("error.migrationInvalid", { message: error.message }), "error");
+            return;
+        }
+
+        const dirty = RED.nodes.dirty();
+        const events = [{
+            t: "edit",
+            node: node,
+            changes: { layout: model.clone(node.layout) },
+            changed: node.changed,
+            dirty: dirty
+        }];
+        migrations.forEach(function (workspace) {
+            events.push({
+                t: "edit",
+                node: workspace,
+                changes: { group: workspace.group },
+                changed: workspace.changed,
+                dirty: dirty
+            });
+        });
+        migrations.forEach(function (workspace) {
+            delete workspace.group;
+            workspace.changed = true;
+            RED.events.emit("flows:change", workspace);
+        });
+        node.layout = next;
+        node.changed = true;
+        RED.events.emit("flows:change", node);
+        RED.history.push({ t: "multi", events: events, dirty: dirty });
         RED.nodes.dirty(true);
-        RED.notify(t("migration.done", { count: count }), "success");
+        render();
+        RED.notify(t("migration.done", { count: migrations.length }), "success");
     }
 
     function folderPaths(layout) {
@@ -476,6 +654,7 @@
         const controls = $("<span class='redkern-folders-folder-controls'>").appendTo(label);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
             .text(t("folder.focus"))
+            .prop("disabled", hasGroupedFlows())
             .on("click", function () { setFocus(folder.path); })
             .appendTo(controls);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
@@ -592,6 +771,11 @@
                 .text(t("sidebar.multipleLayouts", { count: nodes.length }))
                 .appendTo(panel);
         }
+        if (hasGroupedFlows()) {
+            $("<p class='redkern-folders-warning'>")
+                .text(t("error.groupedFlowsConflict"))
+                .appendTo(panel);
+        }
         const layout = layoutNode.layout;
         if (!layout || layout.version !== 1 || !layout.tabs || !layout.folders
             || !layout.folders.items || !layout.folders.tagCatalog
@@ -680,6 +864,7 @@
     }
 
     function reconcile() {
+            if (applyingFocus) return;
             const node = currentLayoutNode();
             if (!node || !node.layout) {
                 render();
@@ -689,7 +874,20 @@
                 return String(workspace.id);
             }));
             if (result.removed) commitLayout(node, result.layout);
-            else render();
+            if (focusHidden) {
+                if (hasGroupedFlows()) {
+                    clearFocus();
+                    RED.notify(t("error.groupedFlowsConflict"), "warning");
+                    return;
+                }
+                try {
+                    applyFocus();
+                } catch (error) {
+                    focusError(error);
+                    return;
+                }
+            }
+            render();
     }
 
     let panel;
@@ -712,7 +910,7 @@
             RED.actions.add(ACTION_NEXT, function () { switchNext(false); }, { label: t("action.next") });
             RED.actions.add(ACTION_PREV, function () { switchNext(true); }, { label: t("action.prev") });
             RED.actions.add(ACTION_CLEAR_FOCUS, clearFocus, { label: t("action.clearFocus") });
-            ["flows:loaded", "flows:change", "workspace:change", "workspace:add", "workspace:remove"].forEach(function (event) {
+            ["flows:loaded", "flows:change", "workspace:change", "workspace:add", "workspace:remove", "registry:plugin-added"].forEach(function (event) {
                 RED.events.on(event, reconcile);
             });
             reconcile();

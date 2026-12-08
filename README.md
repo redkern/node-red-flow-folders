@@ -18,6 +18,15 @@ npm install @redkern/node-red-flow-folders
 Restart Node-RED, open the **Folders** sidebar, and create a layout node. Add folders in the sidebar and assign tabs
 using each tab's folder selector. Changes are saved with the normal Node-RED deploy workflow.
 
+## Editor actions
+
+The action menu exposes `redkern-flow-folders:switch`, `:next`, `:prev`, `:clear-focus`, and `:assign`. The switch
+action opens a searchable picker with folder paths. Bind keyboard shortcuts through the Node-RED keyboard settings;
+the palette does not claim default shortcuts.
+
+Folder focus temporarily hides tabs outside the selected folder and restores their prior hidden state when cleared.
+It is disabled while the legacy `grouped-flows` plugin is present because both plugins control tab visibility.
+
 ## Layout contract
 
 The public version 1 layout schema is in [`schema/layout.schema.json`](schema/layout.schema.json). Its `tabs` map is
@@ -30,7 +39,7 @@ npm test
 npm run check:editor
 ```
 
-The palette is in release candidate 1. Tab import/export and keyboard shortcut keybindings remain for later releases.
+The palette is in release candidate 2. Tab import/export and keyboard shortcut keybindings remain for later releases.
 
 ## Security
 

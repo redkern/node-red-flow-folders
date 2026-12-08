@@ -84,7 +84,12 @@
     "folderMissing": "Оберіть наявну папку.",
     "invalidTags": "Оберіть до 10 унікальних тегів із каталогу.",
     "invalidOwner": "Власник має містити не більше 64 символів.",
-    "invalidRunbook": "Runbook має бути коректним HTTPS-посиланням."
+    "invalidRunbook": "Runbook має бути коректним HTTPS-посиланням.",
+    "focusUnsupported": "Цей редактор Node-RED не надає API видимості tabs.",
+    "focusFailed": "Не вдалося застосувати фокус папки: __message__",
+    "focusRestoreFailed": "Не вдалося відновити видимість tabs: __message__",
+    "groupedFlowsConflict": "Фокус папки вимкнено, поки встановлено grouped-flows. Спершу видаліть або вимкніть grouped-flows.",
+    "migrationInvalid": "Імпорт grouped-flows не виконано: __message__"
   },
   "action": {
     "assign": "Призначити tab до папки",
@@ -92,7 +97,7 @@
     "next": "Наступний tab у фокусі папки",
     "prev": "Попередній tab у фокусі папки",
     "clearFocus": "Зняти фокус папки",
-    "switchPrompt": "Введіть номер або назву tab-а:"
+    "switchPrompt": "Пошук за назвою tab-а або шляхом папки"
   },
   "migration": {
     "import": "Імпортувати з grouped-flows",

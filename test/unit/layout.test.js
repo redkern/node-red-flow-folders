@@ -99,12 +99,17 @@ test('folder rename preserves descendants and tab paths', () => {
 });
 
 test('folder delete moves descendant tabs to the parent folder', () => {
-  let layout = createFolder(createDefaultLayout(), 'CRM/Rider');
+  const defaultLayout = createDefaultLayout();
+  defaultLayout.maxDepth = 3;
+  let layout = createFolder(defaultLayout, 'CRM/Rider/Events');
   layout = assignTab(layout, 'tab1', 'CRM/Rider');
+  layout = assignTab(layout, 'tab2', 'CRM/Rider/Events');
   layout = deleteFolder(layout, 'CRM/Rider');
   assert.deepEqual(layout.tabs.tab1, { path: 'CRM' });
+  assert.deepEqual(layout.tabs.tab2, { path: 'CRM' });
   layout = deleteFolder(layout, 'CRM');
   assert.equal(layout.tabs.tab1, undefined);
+  assert.equal(layout.tabs.tab2, undefined);
 });
 
 test('folder metadata stores validated colors', () => {

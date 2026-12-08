@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.2
+
+- Prevent recursive focus updates when Node-RED emits workspace changes during tab visibility updates.
+- Keep quick-picker keyboard events within the dialog and avoid reactivating the selected tab.
+- Verify folder focus, fuzzy navigation, grouped-flows migration undo/redo, and deploy/reload persistence on Node-RED 5.
+
 ## 1.0.0-rc.1
 
 - Release-candidate validation for 180-tab workspaces, packed-package installation, and Node-RED 4.1/5 smoke coverage.
