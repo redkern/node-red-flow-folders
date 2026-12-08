@@ -1,0 +1,480 @@
+<link rel="stylesheet" href="resources/@redkern/node-red-flow-folders/plugin.css">
+<script src="resources/@redkern/node-red-flow-folders/layout.js"></script>
+
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const PLUGIN = "redkern-flow-folders";
+    const TYPE = "redkern-flow-folders-layout";
+    const NS = "@redkern/node-red-flow-folders/" + PLUGIN;
+    const ACTION_ASSIGN = "redkern-flow-folders:assign";
+    const model = window.RedkernFlowFoldersLayout;
+    const filters = { search: "", tag: "", owner: "" };
+
+    function t(key, vars) { return RED._(NS + ":" + key, vars); }
+
+    function layoutNodes() {
+        const found = [];
+        RED.nodes.eachConfig(function (node) {
+            if (node.type === TYPE) found.push(node);
+        });
+        return found.sort(function (a, b) { return String(a.id).localeCompare(String(b.id)); });
+    }
+
+    function workspaces() {
+        const found = [];
+        RED.nodes.eachWorkspace(function (workspace) {
+            found.push(workspace);
+        });
+        return found;
+    }
+
+    function currentLayoutNode() {
+        return layoutNodes()[0] || null;
+    }
+
+    function commitLayout(node, next) {
+        const previous = model.clone(node.layout);
+        if (JSON.stringify(previous) === JSON.stringify(next)) return false;
+        const changed = node.changed;
+        const dirty = RED.nodes.dirty();
+        RED.history.push({
+            t: "edit",
+            node: node,
+            changes: { layout: previous },
+            changed: changed,
+            dirty: dirty
+        });
+        node.layout = next;
+        node.changed = true;
+        RED.events.emit("flows:change", node);
+        RED.nodes.dirty(true);
+        render();
+        return true;
+    }
+
+    function ensureLayoutNode() {
+        const definition = RED.nodes.getType(TYPE);
+        if (!definition) {
+            RED.notify(t("error.createLayout"), "error");
+            return;
+        }
+        const node = RED.nodes.add({
+            _def: definition,
+            id: RED.nodes.id(),
+            type: TYPE,
+            name: t("node.defaultName"),
+            users: [],
+            layout: model.createDefaultLayout()
+        });
+        if (!node) {
+            RED.notify(t("error.createLayout"), "error");
+            return;
+        }
+        node.changed = true;
+        RED.history.push({ t: "add", nodes: [node], dirty: RED.nodes.dirty() });
+        RED.nodes.dirty(true);
+        render();
+    }
+
+    function assign(tabId, folderPath) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) {
+            RED.notify(t("error.invalidLayout"), "error");
+            return;
+        }
+        try {
+            commitLayout(node, model.assignTab(node.layout, tabId, folderPath || ""));
+        } catch (error) {
+            RED.notify(error.message, "warning");
+        }
+    }
+
+    function modelError(error) {
+        const messages = {
+            TAG_ID_INVALID: "tag.invalidId",
+            TAG_LABEL_INVALID: "tag.invalidLabel",
+            TAG_IN_USE: "tag.deleteBlocked",
+            TAG_NOT_FOUND: "tag.notFound",
+            TAB_TAGS_INVALID: "error.invalidTags",
+            TAB_OWNER_INVALID: "error.invalidOwner",
+            TAB_RUNBOOK_INVALID: "error.invalidRunbook"
+        };
+        const key = messages[error.code];
+        RED.notify(key ? t(key, { message: error.message }) : error.message, "warning");
+    }
+
+    function saveTabMetadata(tab, tags, owner, runbook) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) {
+            RED.notify(t("error.invalidLayout"), "error");
+            return;
+        }
+        try {
+            const next = model.setTabMetadata(node.layout, tab.id, {
+                tags: tags,
+                owner: owner,
+                runbook: runbook
+            });
+            commitLayout(node, next);
+        } catch (error) {
+            modelError(error);
+        }
+    }
+
+    function tagUseCount(layout, id) {
+        return Object.values(layout.tabs).filter(function (metadata) {
+            return Array.isArray(metadata.tags) && metadata.tags.includes(id);
+        }).length;
+    }
+
+    function renderTagCatalog(layout, parent) {
+        const section = $("<section class='redkern-folders-tags'>").appendTo(parent);
+        $("<h4>").text(t("tag.catalog")).appendTo(section);
+        const form = $("<div class='redkern-folders-create'>").appendTo(section);
+        const id = $("<input type='text' class='red-ui-input'>")
+            .attr("placeholder", t("tag.idPlaceholder"))
+            .attr("aria-label", t("tag.id"))
+            .attr("maxlength", 32)
+            .appendTo(form);
+        const label = $("<input type='text' class='red-ui-input'>")
+            .attr("placeholder", t("tag.labelPlaceholder"))
+            .attr("aria-label", t("tag.label"))
+            .attr("maxlength", 64)
+            .appendTo(form);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("tag.add"))
+            .on("click", function () {
+                const node = currentLayoutNode();
+                try {
+                    commitLayout(node, model.setCatalogTag(node.layout, String(id.val() || "").trim(), String(label.val() || "").trim()));
+                    id.val("");
+                    label.val("");
+                } catch (error) {
+                    modelError(error);
+                }
+            })
+            .appendTo(form);
+
+        const list = $("<ul class='redkern-folders-tags-list'>").appendTo(section);
+        Object.keys(layout.folders.tagCatalog).sort().forEach(function (tagId) {
+            const item = $("<li class='redkern-folders-tag'>").appendTo(list);
+            $("<code>").text(tagId).appendTo(item);
+            const tagLabel = $("<input type='text' class='red-ui-input'>")
+                .val(layout.folders.tagCatalog[tagId])
+                .attr("maxlength", 64)
+                .attr("aria-label", t("tag.labelFor", { id: tagId }))
+                .appendTo(item);
+            $("<button type='button' class='red-ui-button red-ui-button-small'>")
+                .text(t("tag.saveLabel"))
+                .on("click", function () {
+                    const node = currentLayoutNode();
+                    try {
+                        commitLayout(node, model.setCatalogTag(node.layout, tagId, String(tagLabel.val() || "").trim()));
+                    } catch (error) {
+                        modelError(error);
+                    }
+                })
+                .appendTo(item);
+            const uses = tagUseCount(layout, tagId);
+            $("<span class='redkern-folders-meta'>")
+                .text(t("tag.usage", { count: uses }))
+                .appendTo(item);
+            $("<button type='button' class='red-ui-button red-ui-button-small'>")
+                .text(t("tag.remove"))
+                .prop("disabled", uses > 0)
+                .attr("title", uses ? t("tag.inUse", { count: uses }) : t("tag.remove"))
+                .on("click", function () {
+                    const node = currentLayoutNode();
+                    try {
+                        commitLayout(node, model.removeCatalogTag(node.layout, tagId));
+                    } catch (error) {
+                        modelError(error);
+                    }
+                })
+                .appendTo(item);
+        });
+    }
+
+    function createFolder(input) {
+        const node = currentLayoutNode();
+        if (!node || !node.layout) {
+            RED.notify(t("error.invalidLayout"), "error");
+            return;
+        }
+        try {
+            const next = model.createFolder(node.layout, String(input.val() || "").trim());
+            commitLayout(node, next);
+            input.val("");
+        } catch (error) {
+            RED.notify(error.code === "FOLDER_PATH_INVALID"
+                ? t("folder.pathInvalid", { maxDepth: node.layout.maxDepth })
+                : error.message, "warning");
+        }
+    }
+
+    function folderPaths(layout) {
+        return Object.keys(layout.folders.items).sort(function (a, b) {
+            return a.localeCompare(b);
+        });
+    }
+
+    function renderTab(tab, folderPath, layout, parent) {
+        const row = $("<li class='redkern-folders-row redkern-folders-tab'>").appendTo(parent);
+        const marker = tab.disabled ? " · " + t("tab.disabled") : tab.locked ? " · " + t("tab.locked") : "";
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(tab.label + marker)
+            .attr("title", tab.label)
+            .on("click", function () { RED.workspaces.show(tab.id, true); })
+            .appendTo(row);
+        const select = $("<select class='red-ui-input'>").attr("aria-label", t("tab.folderFor", { name: tab.label })).appendTo(row);
+        $("<option>").val("").text(t("folder.unassigned")).appendTo(select);
+        folderPaths(layout).forEach(function (path) {
+            $("<option>").val(path).text(path).appendTo(select);
+        });
+        select.val(folderPath || "");
+        select.on("change", function () {
+            try {
+                assign(tab.id, select.val());
+            } catch (error) {
+                RED.notify(error.message, "warning");
+                render();
+            }
+        });
+
+        const metadata = tab.metadata || {};
+        const details = $("<details class='redkern-folders-metadata'>").appendTo(row);
+        $("<summary>").text(t("tab.metadata")).appendTo(details);
+        const fields = $("<div class='redkern-folders-metadata-fields'>").appendTo(details);
+        $("<label>").text(t("tab.owner")).appendTo(fields);
+        const owner = $("<input type='text' class='red-ui-input'>")
+            .val(metadata.owner || "")
+            .attr("maxlength", 64)
+            .attr("aria-label", t("tab.owner"))
+            .appendTo(fields);
+        $("<label>").text(t("tab.runbook")).appendTo(fields);
+        const runbook = $("<input type='url' class='red-ui-input'>")
+            .val(metadata.runbook || "")
+            .attr("placeholder", "https://")
+            .attr("aria-label", t("tab.runbook"))
+            .appendTo(fields);
+        $("<label>").text(t("tab.tags")).appendTo(fields);
+        const tagSelect = $("<select multiple class='red-ui-input redkern-folders-tag-select'>")
+            .attr("aria-label", t("tab.tagsFor", { name: tab.label }))
+            .appendTo(fields);
+        const savedTags = Array.isArray(metadata.tags) ? metadata.tags : [];
+        Object.keys(layout.folders.tagCatalog).sort().forEach(function (id) {
+            $("<option>").val(id).text(layout.folders.tagCatalog[id] + " (" + id + ")").appendTo(tagSelect);
+        });
+        savedTags.filter(function (id) { return !Object.hasOwn(layout.folders.tagCatalog, id); }).forEach(function (id) {
+            $("<option>").val(id).text(t("tag.missing", { id: id })).appendTo(tagSelect);
+        });
+        tagSelect.val(savedTags);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("tab.saveMetadata"))
+            .on("click", function () {
+                saveTabMetadata(tab, tagSelect.val() || [], String(owner.val() || ""), String(runbook.val() || ""));
+            })
+            .appendTo(fields);
+    }
+
+    function countTabs(folder) {
+        return folder.tabs.length + folder.folders.reduce(function (count, child) {
+            return count + countTabs(child);
+        }, 0);
+    }
+
+    function renderFolder(folder, layout, parent) {
+        const item = $("<li class='redkern-folders-folder'>").appendTo(parent);
+        const label = $("<div class='redkern-folders-folder-label'>").text(folder.name).appendTo(item);
+        if (folder.metadata && /^#[0-9a-fA-F]{6}$/.test(folder.metadata.color || "")) {
+            label.css("border-left", "4px solid " + folder.metadata.color).css("padding-left", "6px");
+        }
+        $("<span class='redkern-folders-meta'>")
+            .text(" · " + t("folder.count", { count: countTabs(folder) }))
+            .appendTo(label);
+        const content = $("<div class='redkern-folders-folder-content'>").appendTo(item);
+        const tabs = $("<ul class='redkern-folders-list'>").appendTo(content);
+        folder.tabs.forEach(function (tab) { renderTab(tab, folder.path, layout, tabs); });
+        const children = $("<ul class='redkern-folders-tree'>").appendTo(content);
+        folder.folders.forEach(function (child) { renderFolder(child, layout, children); });
+    }
+
+    function tabMatches(tab) {
+        const metadata = tab.metadata || {};
+        if (filters.search && !tab.label.toLocaleLowerCase().includes(filters.search.toLocaleLowerCase())) return false;
+        if (filters.tag && (!Array.isArray(metadata.tags) || !metadata.tags.includes(filters.tag))) return false;
+        if (filters.owner && metadata.owner !== filters.owner) return false;
+        return true;
+    }
+
+    function filteredTree(tree) {
+        const active = Boolean(filters.search || filters.tag || filters.owner);
+        function filterFolder(folder) {
+            const tabs = folder.tabs.filter(tabMatches);
+            const folders = folder.folders.map(filterFolder).filter(Boolean);
+            if (active && !tabs.length && !folders.length) return null;
+            return Object.assign({}, folder, { tabs: tabs, folders: folders });
+        }
+        return {
+            folders: tree.folders.map(filterFolder).filter(Boolean),
+            unassigned: tree.unassigned.filter(tabMatches),
+            warnings: tree.warnings,
+            active: active
+        };
+    }
+
+    function renderTree(layout, parent) {
+        parent.empty();
+        const tree = filteredTree(model.buildTree(layout, workspaces()));
+        tree.warnings.forEach(function (warning) {
+            const message = warning.type === "depth"
+                ? t("warning.depth", { path: warning.path })
+                : t("warning.tag", { tag: warning.tag });
+            $("<p class='redkern-folders-warning'>").text(message).appendTo(parent);
+        });
+        const folders = $("<ul class='redkern-folders-tree'>").appendTo(parent);
+        tree.folders.forEach(function (folder) { renderFolder(folder, layout, folders); });
+        if (tree.unassigned.length) {
+            const unassigned = $("<li class='redkern-folders-folder'>").appendTo(folders);
+            $("<div class='redkern-folders-folder-label'>").text(t("folder.unassigned")).appendTo(unassigned);
+            const list = $("<ul class='redkern-folders-list'>").appendTo(unassigned);
+            tree.unassigned.forEach(function (tab) { renderTab(tab, "", layout, list); });
+        }
+        if (tree.active && !tree.folders.length && !tree.unassigned.length) {
+            $("<p class='redkern-folders-meta'>").text(t("filter.empty")).appendTo(parent);
+        }
+    }
+
+    function render() {
+        if (!panel) return;
+        panel.empty();
+        const header = $("<div class='redkern-folders-header'>").appendTo(panel);
+        $("<strong>").text(t("sidebar.title")).appendTo(header);
+
+        const nodes = layoutNodes();
+        const layoutNode = nodes[0];
+        if (!layoutNode) {
+            $("<p class='redkern-folders-meta'>").text(t("sidebar.noLayout")).appendTo(panel);
+            $("<button type='button' class='red-ui-button'>")
+                .text(t("sidebar.createLayout"))
+                .on("click", ensureLayoutNode)
+                .appendTo(panel);
+            return;
+        }
+
+        if (nodes.length > 1) {
+            $("<p class='redkern-folders-warning'>")
+                .text(t("sidebar.multipleLayouts", { count: nodes.length }))
+                .appendTo(panel);
+        }
+        const layout = layoutNode.layout;
+        if (!layout || layout.version !== 1 || !layout.tabs || !layout.folders
+            || !layout.folders.items || !layout.folders.tagCatalog
+            || !Number.isInteger(layout.maxDepth) || layout.maxDepth < 1 || layout.maxDepth > 3) {
+            $("<p class='redkern-folders-warning'>").text(t("error.invalidLayout")).appendTo(panel);
+            return;
+        }
+        const validation = model.validateLayout(layout);
+        if (validation.errors.length) {
+            $("<p class='redkern-folders-warning'>")
+                .text(t("error.invalidLayout") + " " + validation.errors.join("; "))
+                .appendTo(panel);
+            return;
+        }
+        const depth = $("<select class='red-ui-input'>").attr("aria-label", t("sidebar.depthLabel")).appendTo(header);
+        [1, 2, 3].forEach(function (value) {
+            $("<option>").val(value).text(t("sidebar.depth", { depth: value })).appendTo(depth);
+        });
+        depth.val(String(layout.maxDepth));
+        depth.on("change", function () {
+            const next = model.clone(layoutNode.layout);
+            next.maxDepth = Number(depth.val());
+            commitLayout(layoutNode, next);
+        });
+
+        renderTagCatalog(layout, panel);
+
+        const create = $("<div class='redkern-folders-create'>").appendTo(panel);
+        const input = $("<input type='text' class='red-ui-input'>")
+            .attr("placeholder", t("folder.pathPlaceholder"))
+            .appendTo(create);
+        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+            .text(t("folder.add"))
+            .on("click", function () { createFolder(input); })
+            .appendTo(create);
+        input.on("keydown", function (event) {
+            if (event.key === "Enter") createFolder(input);
+        });
+
+        const filterBar = $("<div class='redkern-folders-filters'>").appendTo(panel);
+        const search = $("<input type='search' class='red-ui-input'>")
+            .attr("placeholder", t("filter.search"))
+            .attr("aria-label", t("filter.search"))
+            .val(filters.search)
+            .appendTo(filterBar);
+        const tagFilter = $("<select class='red-ui-input'>").attr("aria-label", t("filter.tag")).appendTo(filterBar);
+        $("<option>").val("").text(t("filter.allTags")).appendTo(tagFilter);
+        Object.keys(layout.folders.tagCatalog).sort().forEach(function (id) {
+            $("<option>").val(id).text(layout.folders.tagCatalog[id]).appendTo(tagFilter);
+        });
+        tagFilter.val(filters.tag);
+        const ownerFilter = $("<select class='red-ui-input'>").attr("aria-label", t("filter.owner")).appendTo(filterBar);
+        $("<option>").val("").text(t("filter.allOwners")).appendTo(ownerFilter);
+        Array.from(new Set(Object.values(layout.tabs).map(function (metadata) { return metadata.owner; }).filter(Boolean)))
+            .sort()
+            .forEach(function (owner) { $("<option>").val(owner).text(owner).appendTo(ownerFilter); });
+        ownerFilter.val(filters.owner);
+        const treeView = $("<div class='redkern-folders-tree-view'>").appendTo(panel);
+        search.on("input", function () {
+            filters.search = String(search.val() || "").trim();
+            renderTree(layoutNode.layout, treeView);
+        });
+        tagFilter.on("change", function () {
+            filters.tag = tagFilter.val() || "";
+            renderTree(layoutNode.layout, treeView);
+        });
+        ownerFilter.on("change", function () {
+            filters.owner = ownerFilter.val() || "";
+            renderTree(layoutNode.layout, treeView);
+        });
+        renderTree(layout, treeView);
+    }
+
+    function reconcile() {
+            const node = currentLayoutNode();
+            if (!node || !node.layout) {
+                render();
+                return;
+            }
+            const result = model.pruneTabs(node.layout, workspaces().map(function (workspace) {
+                return String(workspace.id);
+            }));
+            if (result.removed) commitLayout(node, result.layout);
+            else render();
+    }
+
+    let panel;
+    RED.plugins.registerPlugin(PLUGIN, {
+        onadd: function () {
+            panel = $("<div class='redkern-folders'>");
+            RED.sidebar.addTab({
+                id: PLUGIN,
+                label: t("sidebar.tab"),
+                name: t("sidebar.title"),
+                iconClass: "fa fa-folder-open-o",
+                content: panel,
+                enableOnEdit: true,
+                onchange: render
+            });
+            RED.actions.add(ACTION_ASSIGN, function (tabId, folderPath) {
+                assign(String(tabId), folderPath || "");
+            }, { label: t("action.assign") });
+            ["flows:loaded", "flows:change", "workspace:change", "workspace:add", "workspace:remove"].forEach(function (event) {
+                RED.events.on(event, reconcile);
+            });
+            reconcile();
+        }
+    });
+})();
+</script>

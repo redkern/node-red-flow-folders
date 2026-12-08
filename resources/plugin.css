@@ -1,0 +1,126 @@
+.redkern-folders {
+  padding: 8px;
+}
+
+.redkern-folders-header,
+.redkern-folders-row,
+.redkern-folders-create {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.redkern-folders-header {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.redkern-folders-create {
+  margin: 8px 0;
+}
+
+.redkern-folders-create input {
+  min-width: 0;
+  flex: 1;
+}
+
+.redkern-folders-filters {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0;
+}
+
+.redkern-folders-tags {
+  border-bottom: 1px solid var(--red-ui-secondary-border, #ddd);
+  margin: 8px 0;
+  padding-bottom: 8px;
+}
+
+.redkern-folders-tags h4 {
+  margin: 6px 0;
+}
+
+.redkern-folders-tags-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.redkern-folders-tag {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0;
+}
+
+.redkern-folders-tag input {
+  flex: 1;
+  min-width: 70px;
+}
+
+.redkern-folders-row {
+  flex-wrap: wrap;
+}
+
+.redkern-folders-list,
+.redkern-folders-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.redkern-folders-folder {
+  margin-top: 6px;
+}
+
+.redkern-folders-folder-label {
+  font-weight: 600;
+}
+
+.redkern-folders-folder-content {
+  border-left: 1px solid var(--red-ui-secondary-border, #ddd);
+  margin-left: 6px;
+  padding-left: 8px;
+}
+
+.redkern-folders-tab {
+  margin: 4px 0;
+}
+
+.redkern-folders-tab button {
+  flex: 1;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.redkern-folders-tab select {
+  max-width: 120px;
+}
+
+.redkern-folders-metadata {
+  flex-basis: 100%;
+}
+
+.redkern-folders-metadata-fields {
+  display: grid;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+.redkern-folders-tag-select {
+  min-height: 65px;
+}
+
+.redkern-folders-meta,
+.redkern-folders-warning {
+  color: var(--red-ui-secondary-text-color, #666);
+  font-size: 0.9em;
+}
+
+.redkern-folders-warning {
+  color: var(--red-ui-text-color-error, #a00);
+  margin: 6px 0;
+}

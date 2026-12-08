@@ -1,0 +1,20 @@
+{
+  "layout": {
+    "label": {
+      "name": "Name",
+      "default": "Flow folders layout"
+    },
+    "placeholder": {
+      "name": "optional"
+    },
+    "tips": {
+      "invalid": "The stored layout is invalid. The sidebar will not overwrite it.",
+      "managed": "Folder layout is managed from the Folders sidebar."
+    },
+    "help": {
+      "intro": "Stores folder and tab metadata in flows.json for the Flow folders editor plugin.",
+      "details": "Details",
+      "text": "This config node does not affect flow execution."
+    }
+  }
+}

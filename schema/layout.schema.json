@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://redkern.org/schemas/node-red-flow-folders/layout.schema.json",
+  "title": "Redkern flow folders layout",
+  "type": "object",
+  "required": ["version", "maxDepth", "tabs", "folders"],
+  "properties": {
+    "version": { "const": 1 },
+    "maxDepth": { "type": "integer", "minimum": 1, "maximum": 3 },
+    "tabs": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "tags": {
+            "type": "array",
+            "maxItems": 10,
+            "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" }
+          },
+          "owner": { "type": "string", "maxLength": 64 },
+          "runbook": { "type": "string", "format": "uri", "pattern": "^https:" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "folders": {
+      "type": "object",
+      "required": ["items", "tagCatalog"],
+      "properties": {
+        "items": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "order": { "type": "number" },
+              "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "tagCatalog": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 64 }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

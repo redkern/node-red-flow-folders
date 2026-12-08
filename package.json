@@ -1,0 +1,77 @@
+{
+  "name": "@redkern/node-red-flow-folders",
+  "version": "1.0.0-alpha.1",
+  "description": "Folder-based navigation and tab metadata for Node-RED flows",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/redkern/node-red-flow-folders.git"
+  },
+  "bugs": {
+    "url": "https://github.com/redkern/node-red-flow-folders/issues"
+  },
+  "homepage": "https://github.com/redkern/node-red-flow-folders#readme",
+  "keywords": [
+    "node-red",
+    "redkern",
+    "flows",
+    "folders",
+    "navigation"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "redkern": {
+    "reqPrefix": "FLD"
+  },
+  "type": "commonjs",
+  "engines": {
+    "node": "^22 || ^24 || >=26"
+  },
+  "exports": {
+    "./layout": "./lib/layout.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "plugin.js",
+    "plugin.html",
+    "nodes/",
+    "lib/",
+    "resources/",
+    "icons/",
+    "locales/",
+    "schema/",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "RELEASING.md",
+    "docs/",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --unhandled-rejections=strict --test test/unit/*.test.js",
+    "check:editor": "node scripts/check-editor.js",
+    "check": "npm test && npm run check:editor",
+    "verify:requirements": "node scripts/check-req-ids.js",
+    "check:pack": "node scripts/check-pack.js",
+    "check:release": "node scripts/check-release.js"
+  },
+  "devDependencies": {
+    "node-red": "^5.0.7"
+  },
+  "node-red": {
+    "version": ">=4.1.0 <6.0.0",
+    "plugins": {
+      "redkern-flow-folders": "plugin.js"
+    },
+    "nodes": {
+      "redkern-flow-folders-layout": "nodes/layout.js"
+    }
+  },
+  "main": "plugin.js",
+  "directories": {
+    "doc": "docs",
+    "lib": "lib",
+    "test": "test"
+  }
+}

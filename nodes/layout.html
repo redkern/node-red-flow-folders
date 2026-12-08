@@ -1,0 +1,44 @@
+<script type="text/javascript">
+(function () {
+    "use strict";
+    const TYPE = "redkern-flow-folders-layout";
+
+    RED.nodes.registerType(TYPE, {
+        category: "config",
+        defaults: {
+            name: { value: "" },
+            layout: {
+                value: {
+                    version: 1,
+                    maxDepth: 2,
+                    tabs: {},
+                    folders: { items: {}, tagCatalog: {} }
+                }
+            }
+        },
+        hasUsers: false,
+        label: function () { return this.name || RED._("layout.label.default"); },
+        oneditprepare: function () {
+            const layout = this.layout;
+            const valid = layout && typeof layout === "object" && layout.version === 1
+                && layout.tabs && layout.folders && layout.folders.items && layout.folders.tagCatalog;
+            $("#redkern-folders-layout-invalid").toggle(!valid);
+        }
+    });
+})();
+</script>
+
+<script type="text/html" data-template-name="redkern-flow-folders-layout">
+    <div class="form-row">
+        <label for="node-config-input-name"><i class="fa fa-tag"></i> <span data-i18n="layout.label.name"></span></label>
+        <input type="text" id="node-config-input-name" data-i18n="[placeholder]layout.placeholder.name">
+    </div>
+    <div id="redkern-folders-layout-invalid" class="form-tips" style="display:none" data-i18n="layout.tips.invalid"></div>
+    <div class="form-tips" data-i18n="layout.tips.managed"></div>
+</script>
+
+<script type="text/html" data-help-name="redkern-flow-folders-layout">
+    <p data-i18n="layout.help.intro"></p>
+    <h3 data-i18n="layout.help.details"></h3>
+    <p data-i18n="layout.help.text"></p>
+</script>

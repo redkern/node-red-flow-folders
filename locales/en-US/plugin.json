@@ -1,0 +1,81 @@
+{
+  "sidebar": {
+    "tab": "Folders",
+    "title": "Flow folders",
+    "noLayout": "Create a layout to organize tabs into folders.",
+    "createLayout": "Create layout",
+    "multipleLayouts": "__count__ layout nodes found. The node with the smallest ID is in use.",
+    "depthLabel": "Maximum folder depth",
+    "depth": "Depth: __depth__"
+  },
+  "node": {
+    "label": "Flow folders layout",
+    "name": "Name",
+    "namePlaceholder": "optional",
+    "defaultName": "Flow folders layout",
+    "layoutManaged": "Folder layout is managed from the Folders sidebar.",
+    "invalidLayout": "The stored layout is invalid. The sidebar will not overwrite it.",
+    "help": "Stores folder and tab metadata in flows.json for the Flow folders editor plugin.",
+    "details": "Details",
+    "helpDetails": "This config node does not affect flow execution."
+  },
+  "folder": {
+    "unassigned": "Unassigned",
+    "add": "Add folder",
+    "pathPlaceholder": "Folder path, e.g. CRM/Rider",
+    "pathInvalid": "Enter a valid path with at most __maxDepth__ levels and segments of 1-40 characters.",
+    "count": "__count__ tabs"
+  },
+  "tag": {
+    "catalog": "Tag catalog",
+    "id": "Tag ID",
+    "idPlaceholder": "e.g. critical",
+    "label": "Tag label",
+    "labelPlaceholder": "Display label",
+    "add": "Add tag",
+    "saveLabel": "Save label",
+    "remove": "Remove",
+    "usage": "used by __count__ tabs",
+    "inUse": "Used by __count__ tabs",
+    "deleteBlocked": "Remove this tag from its tabs before deleting it.",
+    "notFound": "Tag no longer exists: __message__",
+    "missing": "__id__ (missing from catalog)",
+    "labelFor": "Display label for __id__",
+    "invalidId": "Tag ID must match ^[a-z0-9][a-z0-9-]{0,31}$.",
+    "invalidLabel": "Tag label must contain 1-64 characters."
+  },
+  "tab": {
+    "disabled": "disabled",
+    "locked": "locked",
+    "folderFor": "Folder for __name__",
+    "metadata": "Edit tab metadata",
+    "owner": "Owner",
+    "runbook": "Runbook URL (HTTPS)",
+    "tags": "Tags",
+    "tagsFor": "Tags for __name__",
+    "saveMetadata": "Save metadata"
+  },
+  "filter": {
+    "search": "Search tabs",
+    "tag": "Filter by tag",
+    "allTags": "All tags",
+    "owner": "Filter by owner",
+    "allOwners": "All owners",
+    "empty": "No tabs match these filters."
+  },
+  "warning": {
+    "depth": "Tab path has more levels than configured: __path__",
+    "tag": "Tab uses a tag missing from the catalog: __tag__"
+  },
+  "error": {
+    "createLayout": "Could not create the layout config node.",
+    "invalidLayout": "The stored layout is invalid; no changes were saved.",
+    "folderMissing": "Choose a folder that exists.",
+    "invalidTags": "Choose up to 10 unique tags from the catalog.",
+    "invalidOwner": "Owner must contain at most 64 characters.",
+    "invalidRunbook": "Runbook must be a valid HTTPS URL."
+  },
+  "action": {
+    "assign": "Assign tab to folder"
+  }
+}
