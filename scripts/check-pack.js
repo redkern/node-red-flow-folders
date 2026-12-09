@@ -11,6 +11,7 @@ const required = [
   'plugin.html',
   'nodes/layout.js',
   'nodes/layout.html',
+  'examples/Folder navigation.json',
   'lib/layout.js',
   'resources/layout.js',
   'resources/plugin.css',

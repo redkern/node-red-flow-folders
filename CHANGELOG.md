@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Add a packaged example flow demonstrating folder navigation and tab assignments.
+
 ## 1.0.0
 
 - Stabilize folder navigation, hierarchy, tab metadata, and grouped-flows migration for Node-RED 4.1 and 5.

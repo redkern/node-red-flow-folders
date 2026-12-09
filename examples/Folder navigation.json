@@ -1,0 +1,69 @@
+[
+  {
+    "id": "layout-example",
+    "type": "redkern-flow-folders-layout",
+    "name": "Example workspace",
+    "layout": {
+      "version": 1,
+      "maxDepth": 2,
+      "tabs": {
+        "tab-getting-started": {
+          "path": "Getting Started"
+        },
+        "tab-monitoring": {
+          "path": "Operations/Monitoring"
+        }
+      },
+      "folders": {
+        "items": {
+          "Getting Started": {
+            "order": 1
+          },
+          "Operations": {
+            "order": 2
+          },
+          "Operations/Monitoring": {
+            "order": 1
+          }
+        },
+        "tagCatalog": {}
+      }
+    }
+  },
+  {
+    "id": "tab-getting-started",
+    "type": "tab",
+    "label": "Getting Started",
+    "disabled": false,
+    "info": "",
+    "env": []
+  },
+  {
+    "id": "comment-getting-started",
+    "type": "comment",
+    "z": "tab-getting-started",
+    "name": "This tab is assigned to Getting Started",
+    "info": "",
+    "x": 180,
+    "y": 120,
+    "wires": []
+  },
+  {
+    "id": "tab-monitoring",
+    "type": "tab",
+    "label": "Monitoring",
+    "disabled": false,
+    "info": "",
+    "env": []
+  },
+  {
+    "id": "comment-monitoring",
+    "type": "comment",
+    "z": "tab-monitoring",
+    "name": "This tab is assigned to Operations/Monitoring",
+    "info": "",
+    "x": 200,
+    "y": 120,
+    "wires": []
+  }
+]

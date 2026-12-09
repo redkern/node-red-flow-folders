@@ -18,6 +18,11 @@ npm install @redkern/node-red-flow-folders
 Restart Node-RED, open the **Folders** sidebar, and create a layout node. Add folders in the sidebar and assign tabs
 using each tab's folder selector. Changes are saved with the normal Node-RED deploy workflow.
 
+## Example
+
+Import **Folder navigation** from the Node-RED Examples menu to see a two-level folder layout with tabs assigned to
+**Getting Started** and **Operations/Monitoring**.
+
 ## Editor actions
 
 The action menu exposes `redkern-flow-folders:switch`, `:next`, `:prev`, `:clear-focus`, and `:assign`. The switch
