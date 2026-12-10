@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.2
+
+- Fix vertical scrolling in the Folders sidebar.
+- Improve Ukrainian translations for tab and layout terminology.
+
 ## 1.0.1
 
 - Add a packaged example flow demonstrating folder navigation and tab assignments.
