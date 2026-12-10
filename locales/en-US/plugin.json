@@ -34,7 +34,8 @@
     "deleteConfirm": "Delete folder \"__path__\"? Its tabs will move to the parent folder.",
     "exists": "A folder with that path already exists.",
     "focus": "Focus",
-    "focused": "Focused folder: __path__",
+    "actions": "Folder actions",
+    "focused": "Focus: __path__ · __count__ tabs shown",
     "clearFocus": "Clear focus"
   },
   "tag": {
@@ -59,6 +60,8 @@
     "disabled": "disabled",
     "locked": "locked",
     "folderFor": "Folder for __name__",
+    "folderLabel": "Folder",
+    "openRunbook": "Open runbook",
     "metadata": "Edit tab metadata",
     "owner": "Owner",
     "runbook": "Runbook URL (HTTPS)",
@@ -67,7 +70,7 @@
     "saveMetadata": "Save metadata"
   },
   "filter": {
-    "search": "Search tabs",
+    "search": "Filter tabs, tags, owner",
     "tag": "Filter by tag",
     "allTags": "All tags",
     "owner": "Filter by owner",
@@ -97,6 +100,7 @@
     "next": "Next tab in folder focus",
     "prev": "Previous tab in folder focus",
     "clearFocus": "Clear folder focus",
+    "more": "More actions",
     "switchPrompt": "Search by tab name or folder path"
   },
   "migration": {

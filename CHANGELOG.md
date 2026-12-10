@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3
+
+- Keep all plugin and config-node editor strings in English regardless of the Node-RED locale.
+- Redesign sidebar navigation with a collapsible tree, tag filters, and selected-tab metadata.
+- Fix nested-folder focus and quick-switch prefix search.
+- Improve sidebar form layout and spacing at narrow widths.
+
 ## 1.0.2
 
 - Fix vertical scrolling in the Folders sidebar.

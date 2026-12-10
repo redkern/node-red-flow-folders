@@ -31,6 +31,8 @@ function lookup(object, key) {
 
 const pluginScript = scriptFrom(pluginHtml, 'plugin.html');
 const layoutScript = scriptFrom(layoutHtml, 'nodes/layout.html');
+const pluginCatalogs = {};
+const layoutCatalogs = {};
 if (!pluginHtml.includes('RED.sidebar.addTab')) errors.push('plugin.html: sidebar tab is not registered');
 if (!pluginHtml.includes('redkern-flow-folders:assign')) errors.push('plugin.html: assign action is missing');
 if (!pluginHtml.includes('RED.history.push')) errors.push('plugin.html: layout changes are not undoable');
@@ -51,8 +53,13 @@ for (const language of ['en-US', 'uk']) {
     try {
       const catalog = JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
       if (!catalog[scope]) errors.push(`${file}: expected ${scope} catalog`);
-      if (scope === 'sidebar') pluginCatalog = catalog;
-      else layoutCatalog = catalog;
+      if (scope === 'sidebar') {
+        pluginCatalog = catalog;
+        pluginCatalogs[language] = catalog;
+      } else {
+        layoutCatalog = catalog;
+        layoutCatalogs[language] = catalog;
+      }
     } catch (error) {
       errors.push(`${file}: ${error.message}`);
     }
@@ -66,6 +73,15 @@ for (const language of ['en-US', 'uk']) {
   if (lookup(layoutCatalog, 'layout.label.default') === undefined) {
     errors.push(`nodes/locales/${language}/layout.json: missing layout.label.default`);
   }
+}
+
+if (pluginCatalogs['en-US'] && pluginCatalogs.uk &&
+    JSON.stringify(pluginCatalogs.uk) !== JSON.stringify(pluginCatalogs['en-US'])) {
+  errors.push('uk editor catalog must match en-US so the editor UI stays in English');
+}
+if (layoutCatalogs['en-US'] && layoutCatalogs.uk &&
+    JSON.stringify(layoutCatalogs.uk) !== JSON.stringify(layoutCatalogs['en-US'])) {
+  errors.push('uk config-node catalog must match en-US so the editor UI stays in English');
 }
 
 if (errors.length) {

@@ -1,7 +1,10 @@
 .redkern-folders {
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  overflow-y: auto;
+  min-height: 0;
+  overflow: auto;
   padding: 8px;
 }
 
@@ -15,16 +18,39 @@
 
 .redkern-folders-header {
   justify-content: space-between;
+  gap: 8px;
   margin-bottom: 8px;
 }
 
+.redkern-folders-header strong {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.redkern-folders-header select {
+  max-width: 112px;
+}
+
 .redkern-folders-create {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
   margin: 8px 0;
 }
 
 .redkern-folders-create input {
   min-width: 0;
-  flex: 1;
+  width: 100%;
+}
+
+.redkern-folders-tag-create {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.redkern-folders-tag-create button {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .redkern-folders-filters {
@@ -33,14 +59,67 @@
   margin: 8px 0;
 }
 
+.redkern-folders-filterbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin: 8px 0 5px;
+}
+
+.redkern-folders-filters .red-ui-input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.redkern-folders-filterbar .red-ui-input,
+.redkern-folders-owner-filter {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+}
+
+.redkern-folders-tag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 5px 0 8px;
+}
+
+.redkern-folders-chip {
+  border-radius: 12px;
+  min-height: 22px;
+  padding: 1px 8px;
+}
+
+.redkern-folders-chip-active {
+  background: var(--red-ui-primary-background, #d7ecf7);
+  border-color: var(--red-ui-primary-border, #5b9dd9);
+}
+
+.redkern-folders-create-details,
+.redkern-folders-catalog,
+.redkern-folders-footer-actions {
+  margin: 6px 0;
+}
+
+.redkern-folders-create-details > summary,
+.redkern-folders-catalog > summary,
+.redkern-folders-footer-actions > summary,
+.redkern-folders-metadata > summary,
+.redkern-folders-folder-actions > summary {
+  cursor: pointer;
+  padding: 4px 0;
+}
+
 .redkern-folders-tags {
   border-bottom: 1px solid var(--red-ui-secondary-border, #ddd);
   margin: 8px 0;
-  padding-bottom: 8px;
+  padding-bottom: 10px;
 }
 
 .redkern-folders-tags h4 {
-  margin: 6px 0;
+  margin: 4px 0 8px;
 }
 
 .redkern-folders-tags-list {
@@ -51,15 +130,15 @@
 
 .redkern-folders-tag {
   align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 6px;
   margin: 4px 0;
 }
 
 .redkern-folders-tag input {
-  flex: 1;
-  min-width: 70px;
+  min-width: 0;
+  width: 100%;
 }
 
 .redkern-folders-row {
@@ -74,25 +153,102 @@
 }
 
 .redkern-folders-folder {
-  margin-top: 6px;
+  margin: 0;
+}
+
+.redkern-folders-folder-header {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  min-height: 26px;
+  border-bottom: 1px solid var(--red-ui-secondary-border, #eee);
 }
 
 .redkern-folders-folder-label {
+  align-items: center;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px 2px;
+  text-align: left;
   font-weight: 600;
+}
+
+.redkern-folders-folder-label span:not(.redkern-folders-count) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.redkern-folders-chevron {
+  width: 10px;
+}
+
+.redkern-folders-folder-icon {
+  color: #a38a3b;
+}
+
+.redkern-folders-count {
+  color: var(--red-ui-secondary-text-color, #666);
+  font-size: 0.9em;
+  font-weight: 400;
+  margin-left: auto;
 }
 
 .redkern-folders-folder-controls,
 .redkern-folders-focus {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
-  margin-left: 6px;
 }
 
 .redkern-folders-focus {
   display: flex;
+  align-items: center;
+  background: var(--red-ui-primary-background, #f8f2d8);
+  border: 1px solid var(--red-ui-secondary-border, #ddd);
+  border-radius: 4px;
   margin: 6px 0;
+  padding: 6px;
   justify-content: space-between;
+  gap: 8px;
+}
+
+.redkern-folders-folder-actions {
+  position: relative;
+}
+
+.redkern-folders-folder-actions > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 2px 6px;
+}
+
+.redkern-folders-folder-actions > summary::-webkit-details-marker {
+  display: none;
+}
+
+.redkern-folders-folder-controls {
+  background: var(--red-ui-editor-background, #fff);
+  border: 1px solid var(--red-ui-secondary-border, #ccc);
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 15%);
+  flex-direction: column;
+  min-width: 120px;
+  padding: 5px;
+  position: absolute;
+  right: 0;
+  z-index: 2;
+}
+
+.redkern-folders-folder-controls .red-ui-button {
+  text-align: left;
 }
 
 .redkern-folders-quickpick {
@@ -144,25 +300,133 @@
 }
 
 .redkern-folders-folder-content {
-  border-left: 1px solid var(--red-ui-secondary-border, #ddd);
-  margin-left: 6px;
-  padding-left: 8px;
+  padding-left: 12px;
+}
+
+.redkern-folders-tree-view {
+  flex: 1 1 auto;
+  min-height: 80px;
+  overflow: auto;
+  padding: 4px 0;
 }
 
 .redkern-folders-tab {
-  margin: 4px 0;
+  flex-wrap: nowrap;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px 4px;
+  min-height: 23px;
 }
 
-.redkern-folders-tab button {
+.redkern-folders-tab-selected {
+  background: var(--red-ui-primary-background, #eef6fb);
+  border-left: 2px solid var(--red-ui-primary-color, #5b9dd9);
+}
+
+.redkern-folders-tab-name {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
   flex: 1;
+  min-width: 0;
   overflow: hidden;
+  padding: 2px 0;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.redkern-folders-tab select {
-  max-width: 120px;
+.redkern-folders-tab-meta {
+  align-items: center;
+  display: flex;
+  gap: 4px;
+  overflow: hidden;
+}
+
+.redkern-folders-tab-meta .redkern-folders-chip {
+  background: #f7edc1;
+  color: #594900;
+  font-size: 0.8em;
+  min-height: 0;
+  padding: 1px 5px;
+}
+
+.redkern-folders-tab-owner {
+  color: var(--red-ui-secondary-text-color, #666);
+  font-size: 0.85em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 55px;
+}
+
+.redkern-folders-selected-view {
+  background: var(--red-ui-secondary-background, #f8f8f8);
+  border-top: 1px solid var(--red-ui-secondary-border, #ddd);
+  flex: 0 0 auto;
+  max-height: 40%;
+  overflow-y: auto;
+  padding: 8px 4px 0;
+}
+
+.redkern-folders-selected {
+  font-size: 0.92em;
+}
+
+.redkern-folders-selected-heading {
+  align-items: baseline;
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.redkern-folders-selected-heading strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.redkern-folders-selected-heading code {
+  color: var(--red-ui-secondary-text-color, #666);
+  font-size: 0.85em;
+}
+
+.redkern-folders-detail {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 58px minmax(0, 1fr);
+  margin: 3px 0;
+}
+
+.redkern-folders-detail-label {
+  color: var(--red-ui-secondary-text-color, #666);
+}
+
+.redkern-folders-selected-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.redkern-folders-selected-actions select {
+  max-width: 180px;
+  min-width: 120px;
+}
+
+.redkern-folders-metadata-fields {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.redkern-folders-metadata-fields .red-ui-input {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
 }
 
 .redkern-folders-metadata {
@@ -188,4 +452,14 @@
 .redkern-folders-warning {
   color: var(--red-ui-text-color-error, #a00);
   margin: 6px 0;
+}
+
+@media (max-width: 360px) {
+  .redkern-folders-tag-create {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .redkern-folders-tag-create button {
+    grid-column: auto;
+  }
 }

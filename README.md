@@ -15,8 +15,10 @@ editor's tab bar or flow transport.
 npm install @redkern/node-red-flow-folders
 ```
 
-Restart Node-RED, open the **Folders** sidebar, and create a layout node. Add folders in the sidebar and assign tabs
-using each tab's folder selector. Changes are saved with the normal Node-RED deploy workflow.
+Restart Node-RED, open the **Folders** sidebar, and create a layout node. Organize tabs in the collapsible folder tree,
+filter by tags or owner, and inspect the active tab's metadata in the sidebar. Changes are saved with the normal
+Node-RED deploy workflow.
+The plugin and config-node editor interface stays in English regardless of the Node-RED locale.
 
 ## Example
 

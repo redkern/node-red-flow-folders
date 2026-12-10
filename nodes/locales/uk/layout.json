@@ -1,20 +1,20 @@
 {
   "layout": {
     "label": {
-      "name": "Назва",
-      "default": "Розкладка папок флоу"
+      "name": "Name",
+      "default": "Flow folders layout"
     },
     "placeholder": {
-      "name": "необов'язково"
+      "name": "optional"
     },
     "tips": {
-      "invalid": "Збережена розкладка невалідна. Бічна панель не перезапише її.",
-      "managed": "Керуйте папками через бічну панель «Папки»."
+      "invalid": "The stored layout is invalid. The sidebar will not overwrite it.",
+      "managed": "Folder layout is managed from the Folders sidebar."
     },
     "help": {
-      "intro": "Зберігає папки та метадані вкладок у flows.json для плагіна Flow folders.",
-      "details": "Докладніше",
-      "text": "Цей вузол налаштувань не впливає на виконання флоу."
+      "intro": "Stores folder and tab metadata in flows.json for the Flow folders editor plugin.",
+      "details": "Details",
+      "text": "This config node does not affect flow execution."
     }
   }
 }

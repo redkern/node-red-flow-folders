@@ -17,6 +17,8 @@
     let focusedPath = "";
     let focusHidden = null;
     let applyingFocus = false;
+    let selectedTabId = null;
+    const collapsedFolders = new Set();
 
     function t(key, vars) { return RED._(NS + ":" + key, vars); }
 
@@ -135,9 +137,10 @@
     }
 
     function renderTagCatalog(layout, parent) {
-        const section = $("<section class='redkern-folders-tags'>").appendTo(parent);
-        $("<h4>").text(t("tag.catalog")).appendTo(section);
-        const form = $("<div class='redkern-folders-create'>").appendTo(section);
+        const details = $("<details class='redkern-folders-catalog'>").appendTo(parent);
+        $("<summary>").text(t("tag.catalog")).appendTo(details);
+        const section = $("<section class='redkern-folders-tags'>").appendTo(details);
+        const form = $("<div class='redkern-folders-create redkern-folders-tag-create'>").appendTo(section);
         const id = $("<input type='text' class='red-ui-input'>")
             .attr("placeholder", t("tag.idPlaceholder"))
             .attr("aria-label", t("tag.id"))
@@ -281,21 +284,9 @@
             return;
         }
         if (!focusHidden) focusHidden = new Map();
-        const node = currentLayoutNode();
-        const visible = new Set();
-        if (node && node.layout) {
-            const tree = model.buildTree(node.layout, workspaces());
-            const addTabs = function (folder) {
-                folder.tabs.forEach(function (tab) { visible.add(tab.id); });
-                folder.folders.forEach(addTabs);
-            };
-            tree.folders.forEach(function (folder) {
-                if (folder.path === folderPath || folder.path.startsWith(folderPath + "/")) addTabs(folder);
-            });
-        }
         focusedPath = folderPath;
         try {
-            applyFocus(visible);
+            applyFocus();
         } catch (error) {
             focusError(error);
             return;
@@ -312,24 +303,14 @@
         }
     }
 
-    function applyFocus(visible) {
+    function applyFocus() {
         if (!focusedPath || !focusHidden) return;
         const node = currentLayoutNode();
         if (!node || !node.layout || !Object.hasOwn(node.layout.folders.items, focusedPath)) {
             clearFocus();
             return;
         }
-        if (!visible) {
-            visible = new Set();
-            const tree = model.buildTree(node.layout, workspaces());
-            const addTabs = function (folder) {
-                folder.tabs.forEach(function (tab) { visible.add(tab.id); });
-                folder.folders.forEach(addTabs);
-            };
-            tree.folders.forEach(function (folder) {
-                if (folder.path === focusedPath || folder.path.startsWith(focusedPath + "/")) addTabs(folder);
-            });
-        }
+        const visible = new Set(tabsInFocus().map(function (tab) { return String(tab.id); }));
         const existing = new Set(workspaces().map(function (workspace) { return String(workspace.id); }));
         focusHidden.forEach(function (_hidden, id) {
             if (!existing.has(String(id))) focusHidden.delete(id);
@@ -396,13 +377,12 @@
             tree.unassigned.forEach(function (tab) { tabs.push(tab); });
             return tabs;
         }
-        tree.folders.forEach(function (folder) {
-            if (folder.path !== focusedPath && !folder.path.startsWith(focusedPath + "/")) return;
-            (function collect(current) {
-                current.tabs.forEach(function (tab) { tabs.push(tab); });
-                current.folders.forEach(collect);
-            })(folder);
-        });
+        function collect(folder, inFocus) {
+            const selected = inFocus || folder.path === focusedPath;
+            if (selected) folder.tabs.forEach(function (tab) { tabs.push(tab); });
+            folder.folders.forEach(function (child) { collect(child, selected); });
+        }
+        tree.folders.forEach(function (folder) { collect(folder, false); });
         return tabs;
     }
 
@@ -434,7 +414,7 @@
             score += next - position - 1;
             position = next;
         }
-        return score + (value.indexOf(needle) === 0 ? -10 : 0);
+        return score;
     }
 
     function switchTabQuickPick() {
@@ -568,9 +548,10 @@
         });
     }
 
-    function renderTab(tab, folderPath, layout, parent) {
+    function renderTab(tab, layout, parent) {
         const row = $("<li class='redkern-folders-row redkern-folders-tab'>").appendTo(parent);
         row.attr("draggable", true);
+        row.toggleClass("redkern-folders-tab-selected", selectedTabId === String(tab.id));
         row.on("dragstart", function (event) {
             if (event.originalEvent && event.originalEvent.dataTransfer) {
                 event.originalEvent.dataTransfer.setData("text/redkern-tab", tab.id);
@@ -578,30 +559,81 @@
             }
         });
         const marker = tab.disabled ? " · " + t("tab.disabled") : tab.locked ? " · " + t("tab.locked") : "";
-        $("<button type='button' class='red-ui-button red-ui-button-small'>")
+        $("<button type='button' class='redkern-folders-tab-name'>")
             .text(tab.label + marker)
             .attr("title", tab.label)
-            .on("click", function () { RED.workspaces.show(tab.id, true); })
-            .appendTo(row);
-        const select = $("<select class='red-ui-input'>").attr("aria-label", t("tab.folderFor", { name: tab.label })).appendTo(row);
-        $("<option>").val("").text(t("folder.unassigned")).appendTo(select);
-        folderPaths(layout).forEach(function (path) {
-            $("<option>").val(path).text(path).appendTo(select);
-        });
-        select.val(folderPath || "");
-        select.on("change", function () {
-            try {
-                assign(tab.id, select.val());
-            } catch (error) {
-                RED.notify(error.message, "warning");
+            .attr("aria-pressed", selectedTabId === String(tab.id) ? "true" : "false")
+            .on("click", function () {
+                selectedTabId = String(tab.id);
+                RED.workspaces.show(tab.id, true);
                 render();
-            }
+            })
+            .appendTo(row);
+        const metadata = tab.metadata || {};
+        const savedTags = Array.isArray(metadata.tags) ? metadata.tags : [];
+        if (savedTags.length || metadata.owner) {
+            const labels = $("<span class='redkern-folders-tab-meta'>").appendTo(row);
+            savedTags.forEach(function (id) {
+                $("<span class='redkern-folders-chip'>")
+                    .text(layout.folders.tagCatalog[id] || id)
+                    .appendTo(labels);
+            });
+        }
+        if (metadata.owner) $("<span class='redkern-folders-tab-owner'>").text(metadata.owner).appendTo(row);
+    }
+
+    function renderSelectedTab(layout, parent) {
+        const tabs = workspaces();
+        const activeId = RED.workspaces && typeof RED.workspaces.active === "function"
+            ? RED.workspaces.active()
+            : null;
+        const tab = tabs.find(function (workspace) {
+            return activeId !== null && activeId !== undefined && String(workspace.id) === String(activeId);
+        }) || tabs.find(function (workspace) {
+            return String(workspace.id) === String(selectedTabId);
+        });
+        if (!tab) return;
+        selectedTabId = String(tab.id);
+        const metadata = layout.tabs[selectedTabId] || {};
+        const section = $("<section class='redkern-folders-selected'>").appendTo(parent);
+        const heading = $("<div class='redkern-folders-selected-heading'>").appendTo(section);
+        $("<strong>").text(tab.label || tab.name || tab.id).appendTo(heading);
+        $("<code>").text(tab.id).appendTo(heading);
+
+        function detail(label, value) {
+            const row = $("<div class='redkern-folders-detail'>").appendTo(section);
+            $("<span class='redkern-folders-detail-label'>").text(label).appendTo(row);
+            $("<span>").text(value || "—").appendTo(row);
+        }
+
+        detail(t("tab.folderLabel"), metadata.path || t("folder.unassigned"));
+        detail(t("tab.tags"), (metadata.tags || []).map(function (id) {
+            return layout.folders.tagCatalog[id] || id;
+        }).join(", "));
+        detail(t("tab.owner"), metadata.owner || "");
+        if (metadata.runbook && /^https:\/\//i.test(metadata.runbook)) {
+            const row = $("<div class='redkern-folders-detail'>").appendTo(section);
+            $("<span class='redkern-folders-detail-label'>").text(t("tab.runbook")).appendTo(row);
+            $("<a>").attr("href", metadata.runbook).attr("target", "_blank")
+                .attr("rel", "noopener noreferrer").text(t("tab.openRunbook")).appendTo(row);
+        }
+
+        const actions = $("<div class='redkern-folders-selected-actions'>").appendTo(section);
+        const move = $("<select class='red-ui-input'>")
+            .attr("aria-label", t("tab.folderFor", { name: tab.label || tab.id }))
+            .appendTo(actions);
+        $("<option>").val("").text(t("folder.unassigned")).appendTo(move);
+        folderPaths(layout).forEach(function (path) {
+            $("<option>").val(path).text(path).appendTo(move);
+        });
+        move.val(metadata.path || "");
+        move.on("change", function () {
+            assign(String(tab.id), move.val() || "");
         });
 
-        const metadata = tab.metadata || {};
-        const details = $("<details class='redkern-folders-metadata'>").appendTo(row);
-        $("<summary>").text(t("tab.metadata")).appendTo(details);
-        const fields = $("<div class='redkern-folders-metadata-fields'>").appendTo(details);
+        const edit = $("<details class='redkern-folders-metadata'>").appendTo(section);
+        $("<summary>").text(t("tab.metadata")).appendTo(edit);
+        const fields = $("<div class='redkern-folders-metadata-fields'>").appendTo(edit);
         $("<label>").text(t("tab.owner")).appendTo(fields);
         const owner = $("<input type='text' class='red-ui-input'>")
             .val(metadata.owner || "")
@@ -616,16 +648,17 @@
             .appendTo(fields);
         $("<label>").text(t("tab.tags")).appendTo(fields);
         const tagSelect = $("<select multiple class='red-ui-input redkern-folders-tag-select'>")
-            .attr("aria-label", t("tab.tagsFor", { name: tab.label }))
+            .attr("aria-label", t("tab.tagsFor", { name: tab.label || tab.id }))
             .appendTo(fields);
-        const savedTags = Array.isArray(metadata.tags) ? metadata.tags : [];
         Object.keys(layout.folders.tagCatalog).sort().forEach(function (id) {
             $("<option>").val(id).text(layout.folders.tagCatalog[id] + " (" + id + ")").appendTo(tagSelect);
         });
-        savedTags.filter(function (id) { return !Object.hasOwn(layout.folders.tagCatalog, id); }).forEach(function (id) {
+        (metadata.tags || []).filter(function (id) {
+            return !Object.hasOwn(layout.folders.tagCatalog, id);
+        }).forEach(function (id) {
             $("<option>").val(id).text(t("tag.missing", { id: id })).appendTo(tagSelect);
         });
-        tagSelect.val(savedTags);
+        tagSelect.val(metadata.tags || []);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
             .text(t("tab.saveMetadata"))
             .on("click", function () {
@@ -642,18 +675,36 @@
 
     function renderFolder(folder, layout, parent) {
         const item = $("<li class='redkern-folders-folder'>").appendTo(parent);
-        const label = $("<div class='redkern-folders-folder-label'>").text(folder.name).appendTo(item);
+        const header = $("<div class='redkern-folders-folder-header'>").appendTo(item);
+        const expanded = !collapsedFolders.has(folder.path) || Boolean(filters.search || filters.tag || filters.owner);
+        const label = $("<button type='button' class='redkern-folders-folder-label'>")
+            .attr("aria-expanded", expanded ? "true" : "false")
+            .appendTo(header);
+        $("<i class='fa redkern-folders-chevron'>")
+            .addClass(expanded ? "fa-angle-down" : "fa-angle-right")
+            .attr("aria-hidden", "true").appendTo(label);
+        $("<i class='fa fa-folder-o redkern-folders-folder-icon'>").attr("aria-hidden", "true").appendTo(label);
+        $("<span>").text(folder.name).appendTo(label);
+        $("<span class='redkern-folders-count'>").text(countTabs(folder)).appendTo(label);
+        label.on("click", function () {
+            if (collapsedFolders.has(folder.path)) collapsedFolders.delete(folder.path);
+            else collapsedFolders.add(folder.path);
+            render();
+        });
         if (folder.metadata && /^#[0-9a-fA-F]{6}$/.test(folder.metadata.color || "")) {
             label.css("border-left", "4px solid " + folder.metadata.color).css("padding-left", "6px");
         }
-        $("<span class='redkern-folders-meta'>")
-            .text(" · " + t("folder.count", { count: countTabs(folder) }))
-            .appendTo(label);
-        const controls = $("<span class='redkern-folders-folder-controls'>").appendTo(label);
+        const actionDetails = $("<details class='redkern-folders-folder-actions'>").appendTo(header);
+        $("<summary>").text("⋯").attr("aria-label", t("folder.actions"))
+            .attr("title", t("folder.actions")).appendTo(actionDetails);
+        const controls = $("<div class='redkern-folders-folder-controls'>").appendTo(actionDetails);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
-            .text(t("folder.focus"))
+            .text(focusedPath === folder.path ? t("folder.clearFocus") : t("folder.focus"))
             .prop("disabled", hasGroupedFlows())
-            .on("click", function () { setFocus(folder.path); })
+            .on("click", function () {
+                if (focusedPath === folder.path) clearFocus();
+                else setFocus(folder.path);
+            })
             .appendTo(controls);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
             .text(t("folder.rename"))
@@ -682,15 +733,22 @@
             if (tabId) assign(tabId, folder.path);
         });
         const content = $("<div class='redkern-folders-folder-content'>").appendTo(item);
+        if (!expanded) content.hide();
         const tabs = $("<ul class='redkern-folders-list'>").appendTo(content);
-        folder.tabs.forEach(function (tab) { renderTab(tab, folder.path, layout, tabs); });
+        folder.tabs.forEach(function (tab) { renderTab(tab, layout, tabs); });
         const children = $("<ul class='redkern-folders-tree'>").appendTo(content);
         folder.folders.forEach(function (child) { renderFolder(child, layout, children); });
     }
 
     function tabMatches(tab) {
         const metadata = tab.metadata || {};
-        if (filters.search && !tab.label.toLocaleLowerCase().includes(filters.search.toLocaleLowerCase())) return false;
+        const searchable = [tab.label, tab.path, metadata.owner].concat(
+            (metadata.tags || []).map(function (id) {
+                const node = currentLayoutNode();
+                return (node && node.layout.folders.tagCatalog[id]) || id;
+            })
+        ).filter(Boolean).join(" ").toLocaleLowerCase();
+        if (filters.search && !searchable.includes(filters.search.toLocaleLowerCase())) return false;
         if (filters.tag && (!Array.isArray(metadata.tags) || !metadata.tags.includes(filters.tag))) return false;
         if (filters.owner && metadata.owner !== filters.owner) return false;
         return true;
@@ -724,10 +782,12 @@
         const folders = $("<ul class='redkern-folders-tree'>").appendTo(parent);
         tree.folders.forEach(function (folder) { renderFolder(folder, layout, folders); });
         if (tree.unassigned.length) {
-            const unassigned = $("<li class='redkern-folders-folder'>").appendTo(folders);
-            $("<div class='redkern-folders-folder-label'>").text(t("folder.unassigned")).appendTo(unassigned);
+            const unassigned = $("<li class='redkern-folders-folder redkern-folders-unassigned'>").appendTo(folders);
+            const header = $("<div class='redkern-folders-folder-header'>").appendTo(unassigned);
+            $("<strong class='redkern-folders-folder-label'>").text(t("folder.unassigned")).appendTo(header);
+            $("<span class='redkern-folders-count'>").text(tree.unassigned.length).appendTo(header);
             const list = $("<ul class='redkern-folders-list'>").appendTo(unassigned);
-            tree.unassigned.forEach(function (tab) { renderTab(tab, "", layout, list); });
+            tree.unassigned.forEach(function (tab) { renderTab(tab, layout, list); });
             unassigned.on("dragover", function (event) {
                 if (event.originalEvent) {
                     event.preventDefault();
@@ -788,6 +848,8 @@
                 .appendTo(panel);
             return;
         }
+        const activeId = RED.workspaces && typeof RED.workspaces.active === "function" ? RED.workspaces.active() : null;
+        if (activeId) selectedTabId = String(activeId);
         const depth = $("<select class='red-ui-input'>").attr("aria-label", t("sidebar.depthLabel")).appendTo(header);
         [1, 2, 3].forEach(function (value) {
             $("<option>").val(value).text(t("sidebar.depth", { depth: value })).appendTo(depth);
@@ -799,9 +861,53 @@
             commitLayout(layoutNode, next);
         });
 
-        renderTagCatalog(layout, panel);
+        if (focusedPath) {
+            const focusBar = $("<div class='redkern-folders-focus'>").appendTo(panel);
+            $("<span>").text(t("folder.focused", { path: focusedPath, count: tabsInFocus().length })).appendTo(focusBar);
+            $("<button type='button' class='red-ui-button red-ui-button-small'>")
+                .text(t("folder.clearFocus"))
+                .on("click", clearFocus)
+                .appendTo(focusBar);
+        }
 
-        const create = $("<div class='redkern-folders-create'>").appendTo(panel);
+        const filterBar = $("<div class='redkern-folders-filterbar'>").appendTo(panel);
+        const search = $("<input type='search' class='red-ui-input'>")
+            .attr("placeholder", t("filter.search"))
+            .attr("aria-label", t("filter.search"))
+            .val(filters.search)
+            .appendTo(filterBar);
+        $("<button type='button' class='red-ui-button red-ui-button-small redkern-folders-switch'>")
+            .attr("aria-label", t("action.switch"))
+            .attr("title", t("action.switch"))
+            .append($("<i class='fa fa-search'>").attr("aria-hidden", "true"))
+            .on("click", switchTabQuickPick)
+            .appendTo(filterBar);
+
+        const tagFilters = $("<div class='redkern-folders-tag-filters'>").appendTo(panel);
+        Object.keys(layout.folders.tagCatalog).sort().forEach(function (id) {
+            $("<button type='button' class='red-ui-button red-ui-button-small redkern-folders-chip'>")
+                .text(layout.folders.tagCatalog[id])
+                .attr("aria-pressed", filters.tag === id ? "true" : "false")
+                .toggleClass("redkern-folders-chip-active", filters.tag === id)
+                .on("click", function () {
+                    filters.tag = filters.tag === id ? "" : id;
+                    render();
+                })
+                .appendTo(tagFilters);
+        });
+
+        const ownerFilter = $("<select class='red-ui-input redkern-folders-owner-filter'>")
+            .attr("aria-label", t("filter.owner"))
+            .appendTo(panel);
+        $("<option>").val("").text(t("filter.allOwners")).appendTo(ownerFilter);
+        Array.from(new Set(Object.values(layout.tabs).map(function (metadata) { return metadata.owner; }).filter(Boolean)))
+            .sort()
+            .forEach(function (owner) { $("<option>").val(owner).text(owner).appendTo(ownerFilter); });
+        ownerFilter.val(filters.owner);
+
+        const createDetails = $("<details class='redkern-folders-create-details'>").appendTo(panel);
+        $("<summary>").text(t("folder.add")).appendTo(createDetails);
+        const create = $("<div class='redkern-folders-create redkern-folders-folder-create'>").appendTo(createDetails);
         const input = $("<input type='text' class='red-ui-input'>")
             .attr("placeholder", t("folder.pathPlaceholder"))
             .appendTo(create);
@@ -813,45 +919,17 @@
             if (event.key === "Enter") createFolder(input);
         });
 
+        const treeView = $("<div class='redkern-folders-tree-view'>").appendTo(panel);
+        const selectedView = $("<div class='redkern-folders-selected-view'>").appendTo(panel);
+        const footerActions = $("<details class='redkern-folders-footer-actions'>").appendTo(panel);
+        $("<summary>").text(t("action.more")).appendTo(footerActions);
         $("<button type='button' class='red-ui-button red-ui-button-small'>")
             .text(t("migration.import"))
             .on("click", migrateGroupedFlows)
-            .appendTo(panel);
+            .appendTo(footerActions);
 
-        if (focusedPath) {
-            const focusBar = $("<div class='redkern-folders-focus'>").appendTo(panel);
-            $("<span>").text(t("folder.focused", { path: focusedPath })).appendTo(focusBar);
-            $("<button type='button' class='red-ui-button red-ui-button-small'>")
-                .text(t("folder.clearFocus"))
-                .on("click", clearFocus)
-                .appendTo(focusBar);
-        }
-
-        const filterBar = $("<div class='redkern-folders-filters'>").appendTo(panel);
-        const search = $("<input type='search' class='red-ui-input'>")
-            .attr("placeholder", t("filter.search"))
-            .attr("aria-label", t("filter.search"))
-            .val(filters.search)
-            .appendTo(filterBar);
-        const tagFilter = $("<select class='red-ui-input'>").attr("aria-label", t("filter.tag")).appendTo(filterBar);
-        $("<option>").val("").text(t("filter.allTags")).appendTo(tagFilter);
-        Object.keys(layout.folders.tagCatalog).sort().forEach(function (id) {
-            $("<option>").val(id).text(layout.folders.tagCatalog[id]).appendTo(tagFilter);
-        });
-        tagFilter.val(filters.tag);
-        const ownerFilter = $("<select class='red-ui-input'>").attr("aria-label", t("filter.owner")).appendTo(filterBar);
-        $("<option>").val("").text(t("filter.allOwners")).appendTo(ownerFilter);
-        Array.from(new Set(Object.values(layout.tabs).map(function (metadata) { return metadata.owner; }).filter(Boolean)))
-            .sort()
-            .forEach(function (owner) { $("<option>").val(owner).text(owner).appendTo(ownerFilter); });
-        ownerFilter.val(filters.owner);
-        const treeView = $("<div class='redkern-folders-tree-view'>").appendTo(panel);
         search.on("input", function () {
             filters.search = String(search.val() || "").trim();
-            renderTree(layoutNode.layout, treeView);
-        });
-        tagFilter.on("change", function () {
-            filters.tag = tagFilter.val() || "";
             renderTree(layoutNode.layout, treeView);
         });
         ownerFilter.on("change", function () {
@@ -859,6 +937,8 @@
             renderTree(layoutNode.layout, treeView);
         });
         renderTree(layout, treeView);
+        renderSelectedTab(layout, selectedView);
+        renderTagCatalog(layout, footerActions);
     }
 
     function reconcile() {
@@ -912,7 +992,16 @@
                 RED.events.on(event, reconcile);
             });
             RED.events.on("nodes:change", function (node) {
-                if (node && node.type === TYPE) render();
+                if (!node || node.type !== TYPE) return;
+                if (focusHidden) {
+                    try {
+                        applyFocus();
+                    } catch (error) {
+                        focusError(error);
+                        return;
+                    }
+                }
+                render();
             });
             reconcile();
         }
